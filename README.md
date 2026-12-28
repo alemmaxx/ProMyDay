@@ -83,3 +83,4 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - Masa alarm: `tmB` + `data-tm` (id urusan, atau r<nombor> untuk Rutin).
 - Mesej Disimpan dibuang; Batal hanya selepas padam.
 - Muka depan: 4 petak sebaris, muat satu skrin pada telefon 740 px ke atas.
+- Akan datang (`upc`): cuti umum ikut negeri, tarikh Islam, cuti sekolah, tarikh penting sendiri (tahunan atau ingat awal 7 hari ke atas), barang luput. 2 acara; 3 jika yang ketiga dalam 14 hari atau rapat dengan yang kedua.
