@@ -21,13 +21,15 @@ def good(x):
     f = [int(x[i:i + 2]) * 60 + int(x[i + 2:i + 4]) for i in range(0, 24, 4)]
     return len(x) == 24 and f == sorted(f) and 235 <= f[0] <= 405 and 700 <= f[2] <= 825 and 1070 <= f[4] <= 1190 and f[5] <= 1275
 
+HIJ = {}      # Gregorian date -> Hijri date of the JAKIM calendar
 def esolat(z):
     d = {}
     for a, b in ((S, D.date(S.year, 12, 31)), (D.date(E.year, 1, 1), E)) if E.year != S.year else ((S, E),):
         j = get("https://www.e-solat.gov.my/index.php?r=esolatApi/takwimsolat&period=duration&zone=" + z, {"datestart": a.isoformat(), "dateend": b.isoformat()}, 2)
         for p in j.get("prayerTime") or []:
             m = re.match(r"(\d+)-(\w+)-(\d+)", p["date"])
-            d[D.date(int(m[3]), MON[m[2]], int(m[1]))] = "".join(hm(p[k]) for k in ("fajr", "syuruk", "dhuhr", "asr", "maghrib", "isha"))
+            g = D.date(int(m[3]), MON[m[2]], int(m[1])); HIJ[g] = p.get("hijri", "")
+            d[g] = "".join(hm(p[k]) for k in ("fajr", "syuruk", "dhuhr", "asr", "maghrib", "isha"))
     return d
 def community(z):
     d = {}; y, m = S.year, S.month
@@ -64,6 +66,11 @@ try:
     j = get(f"https://api.waktusolat.app/v2/solat/SGR01?year={T.year}&month={T.month}"); p = next(p for p in j["prayers"] if int(p["day"]) == T.day)
     print("second source today:", "".join(D.datetime.fromtimestamp(p[k], MY).strftime("%H%M") for k in ("fajr", "syuruk", "dhuhr", "asr", "maghrib", "isha")), "file:", a["d"][(T - S).days])
 except Exception as e: print("compare", repr(e))
+starts = [[HIJ[g], g.isoformat()] for g in sorted(HIJ) if re.fullmatch(r"\d{4}-\d\d-01", HIJ[g])]
+first = min(HIJ) if HIJ else None
+if first and not HIJ[first].endswith("-01"): h = HIJ[first]; starts.insert(0, [h[:8] + "01", (first - D.timedelta(int(h[8:]) - 1)).isoformat()])
+print("hijri today", HIJ.get(T), "months", starts)
+if len(starts) > 10: json.dump(starts, open(out + "/hijri.json", "w"), separators=(",", ":"))
 loc = {}
 try:
     for x in get("https://api.data.gov.my/weather/forecast?limit=5000"):
