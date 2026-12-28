@@ -29,7 +29,7 @@ set -- $B; [ -n "$4" ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sle
 # the soft reminder was set for the minute after
 for i in $(seq 80); do adb shell dumpsys notification --noredact | grep -q "Uji peringatan" && { say "REMINDER OK"; break; }; sleep 1; done
 adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; adb shell cmd statusbar expand-notifications; sleep 2; pic 5-reminder; adb shell cmd statusbar collapse
-tap() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; local B=$(adb shell cat /sdcard/u.xml | grep -oiE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -oE '[0-9]+' | tail -4 | xargs); set -- $B; [ -n "$4" ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); }
+tap() { local B q; for q in 1 2 3; do adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; B=$(adb shell cat /sdcard/u.xml 2>/dev/null | grep -oiE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -oE '[0-9]+' | tail -4 | xargs); [ -n "$B" ] && break; [ "$2" = once ] && break; sleep 1; done; set -- $B; [ -n "$4" ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); }
 # "Done" on the notification marks the task inside the app
 adb shell cmd statusbar expand-notifications; sleep 2; tap "Siap"; sleep 1
 [ -z "$(adb shell dumpsys notification --noredact | grep 'Uji peringatan' | grep -v -i history | head -1)" ] && say "notification gone"
@@ -39,11 +39,11 @@ adb shell am start -W -n $P/.WidgetTest >/dev/null; sleep 2; pic 6-widget; tap "
 node .github/page.mjs done 2>&1 | tee -a $R
 # automatic backup into a file that is chosen once
 node .github/page.mjs backup 2>&1 | tee -a $R; sleep 4; pic 7-place; tap "SAVE"; sleep 14
-node .github/page.mjs backup2 2>&1 | tee -a $R; F=$(adb shell find /sdcard -name 'ProMyDay-backup*' 2>/dev/null | head -1 | tr -d '\r'); S1=$(adb shell md5sum "$F"); say "backup file: $F $(adb shell head -c 40 "$F")"
+node .github/page.mjs backup2 2>&1 | tee -a $R; F=$(adb shell find /sdcard/ -name 'ProMyDay-backup*' 2>/dev/null | head -1 | tr -d '\r'); S1=$(adb shell md5sum "$F"); say "backup file: $F $(adb shell head -c 40 "$F")"
 node .github/page.mjs change 2>&1 | tee -a $R; sleep 14; S2=$(adb shell md5sum "$F"); [ -n "$F" ] && [ "$S1" != "$S2" ] && adb shell head -c 40 "$F" | grep -q '"v":2' && say "BACKUP OK"
 # fingerprint: enrol one on the emulator, then open the vault with it
 adb shell locksettings set-pin 1111 >/dev/null; adb shell am start -a android.settings.FINGERPRINT_ENROLL >/dev/null; sleep 4; adb shell input text 1111; adb shell input keyevent ENTER; sleep 3
-for i in 1 2 3 4; do pic 8-enrol$i; for t in "I agree" "More" "Next" "Start" "Continue"; do tap "$t"; done; sleep 2; done
+for i in 1 2 3 4; do pic 8-enrol$i; for t in "I agree" "More" "Next" "Start" "Continue"; do tap "$t" once; done; sleep 1; done
 for i in $(seq 12); do adb emu finger touch 1; sleep 1; adb emu finger remove; sleep 1; done; pic 8-enrol5; tap "Done"; sleep 1
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3; node .github/page.mjs bio 2>&1 | tee -a $R; sleep 2; pic 9-finger; adb emu finger touch 1; sleep 1; adb emu finger remove; sleep 3
 node .github/page.mjs bio2 2>&1 | tee -a $R; sleep 2; adb emu finger touch 1; sleep 1; adb emu finger remove; sleep 4; node .github/page.mjs bio3 2>&1 | tee -a $R

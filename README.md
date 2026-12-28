@@ -7,6 +7,9 @@ Status: **APK ujian**. Semua skrin dalam `index.html` (web dan APK guna fail yan
 ## APK
 
 - `android/` ialah cangkerang Kotlin: alarm sebenar (`Alarms.kt`, `RingService.kt`), bacaan gambar nota dalam telefon (ML Kit), backup, dan kemas kini dalam app.
+- Backup dikunci dengan password backup (PBKDF2 + AES-GCM). Yang automatik ditulis semula ke satu fail pilihan pengguna, dan satu salinan (`auto.pmd`) boleh dibawa oleh backup Google telefon.
+- Cap jari: password utama disulitkan dengan kunci Android Keystore yang hanya terbuka selepas cap jari.
+- `Widget.kt`: waktu solat seterusnya dan urusan hari ini, boleh ditanda terus. "Siap" pada notifikasi guna laluan yang sama (`takeDone`).
 - Skrin hantar senarai alarm setahun ke depan (`sync()` ke `Native.plan`). Telefon simpan dan bunyikan sendiri, tanpa buka app.
 - Setiap push ke `main` bina APK dan uji dalam telefon maya. Gambar ujian ada di branch `ci`.
 - Secret: `PM_KEYSTORE_B64` dan `PM_KS_PASS`. Tanpa secret, tiada APK di Releases.
@@ -46,12 +49,10 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 ## Belum siap
 
 - [ ] Cuti (`CU`, `CS`) setakat 31 Disember 2027. Kemas kini setiap tahun. Cuti negeri belum ada.
-- [ ] Backup ialah fail JSON biasa. Hanya Simpanan yang disulitkan.
 - [ ] Uji alarm pada telefon sebenar (Xiaomi, Oppo, Vivo, Samsung).
 - [ ] Minta ustaz semak `KQ`, dan tanya KDN (LPPPQ) sama ada perlu perakuan.
 - [ ] Semak syarat guna e-Solat sebelum dijual.
 - [ ] Simpanan (PBKDF2 + AES-GCM) belum disemak pakar keselamatan. Jangan simpan kata laluan sebenar lagi.
-- [ ] Cap jari dan backup bersulit.
 - [ ] Pilihan "Suami / Isteri" semasa mula guna.
 - [ ] Semak nama ProMyDay di Play Store, App Store dan MyIPO.
 
