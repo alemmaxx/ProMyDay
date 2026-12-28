@@ -41,6 +41,8 @@ adb shell cmd statusbar collapse; sleep 1
 # the widget: its picture, and ticking a task in it
 adb shell am start -W -n $P/.WidgetTest >/dev/null; sleep 2; pic 6-widget; tap "Siap"; sleep 2; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4
 node .github/page.mjs done 2>&1 | tee -a $R
+# photo of a thing, and a scanned shopping list
+node .github/page.mjs lost 2>&1 | tee -a $R
 # automatic backup into a file that is chosen once
 node .github/page.mjs backup 2>&1 | tee -a $R; sleep 4; pic 7-place; tap "SAVE"; sleep 14
 node .github/page.mjs backup2 2>&1 | tee -a $R; F=$(adb shell find /sdcard/ -name 'ProMyDay-backup*' 2>/dev/null | head -1 | tr -d '\r'); S1=$(adb shell md5sum "$F"); say "backup file: $F $(adb shell head -c 40 "$F")"
@@ -58,4 +60,4 @@ adb reboot; adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop s
 say "after restart: $(adb logcat -d -s pmday:I | grep -E 'boot|next2' | tail -2 | xargs)"
 adb shell dumpsys alarm | grep -q "$P" && adb logcat -d -s pmday:I | grep -qE "next2 [0-9]{13}" && say "RESTART OK"
 adb logcat -d -s pmday:* AndroidRuntime:E >> shots/log.txt
-cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "CLOSE OK" "REMINDER OK" "DONE OK" "BACKUP OK" "FINGER OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
+cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "FINGER OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}

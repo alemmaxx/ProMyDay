@@ -50,6 +50,8 @@ import androidx.core.content.FileProvider
 import androidx.core.location.LocationManagerCompat
 import androidx.webkit.WebViewAssetLoader
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.label.ImageLabeling
+import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import org.json.JSONArray
@@ -191,13 +193,18 @@ class MainActivity : FragmentActivity() {
             js("onGet($id,${JSONObject.quote(t)})") }.start() }
 
         /* photo of a paper note -> lines of text, top to bottom. The model is inside the app: nothing is sent anywhere. */
-        @JavascriptInterface fun ocr(b64: String) { try { val b = Base64.decode(b64, Base64.DEFAULT); val im = InputImage.fromBitmap(BitmapFactory.decodeByteArray(b, 0, b.size), 0)
-            val r = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        private fun bmp(b64: String) = Base64.decode(b64, Base64.DEFAULT).let { InputImage.fromBitmap(BitmapFactory.decodeByteArray(it, 0, it.size), 0) }
+        private fun lines(im: InputImage, ok: (JSONArray) -> Unit) { val r = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
             r.process(im).addOnCompleteListener { t -> val out = JSONArray()
                 if (t.isSuccessful) { val l = t.result.textBlocks.flatMap { it.lines }.filter { it.boundingBox != null }.sortedBy { it.boundingBox!!.centerY() }; val rows = mutableListOf<MutableList<com.google.mlkit.vision.text.Text.Line>>()
                     for (x in l) { val last = rows.lastOrNull(); if (last != null && x.boundingBox!!.centerY() - last.first().boundingBox!!.centerY() < last.first().boundingBox!!.height() * 0.6) last.add(x) else rows.add(mutableListOf(x)) }
                     rows.forEach { r1 -> out.put(r1.sortedBy { it.boundingBox!!.left }.joinToString("   ") { it.text }) } }
-                r.close(); js("onOcr(${JSONObject.quote(out.toString())})") } } catch (e: Exception) { js("onOcr('[]')") } }
+                r.close(); ok(out) } }
+        @JavascriptInterface fun ocr(b64: String) { try { lines(bmp(b64)) { js("onOcr(${JSONObject.quote(it.toString())})") } } catch (e: Exception) { js("onOcr('[]')") } }
+        /* photo of a thing -> what it looks like (English labels, best first) and any writing on it; also done inside the phone */
+        @JavascriptInterface fun look(id: Int, b64: String) { val none = "onLook($id,'{\"l\":[],\"t\":[]}')"; try { val im = bmp(b64); val g = ImageLabeling.getClient(ImageLabelerOptions.Builder().setConfidenceThreshold(0.5f).build())
+            g.process(im).addOnCompleteListener { t -> val ls = JSONArray(); if (t.isSuccessful) t.result.sortedByDescending { it.confidence }.forEach { ls.put(it.text) }; g.close(); Log.i("pmday", "labels $ls")
+                try { lines(im) { js("onLook($id,${JSONObject.quote(JSONObject().put("l", ls).put("t", it).toString())})") } } catch (e: Exception) { js(none) } } } catch (e: Exception) { js(none) } }
 
         /* new version from the Releases page: checked, then Android's own install screen */
         private fun open(u: String) = (URL(u).openConnection() as HttpURLConnection).apply { connectTimeout = 8000; readTimeout = 20000; useCaches = false }

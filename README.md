@@ -70,3 +70,9 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - Lokasi: `NT.loc(ask)` -> `onLoc(st,lat,lon)`; kebenaran lokasi kasar sahaja, semasa app dibuka. Zon dan daerah dicari dalam telefon (`cari`, `web/daerah.json`), tiada data dihantar.
 - `web/daerah.json` dibina oleh `tools/daerah.py` daripada sempadan daerah DOSM (data terbuka, CC BY 4.0). Kawasan khas (Genting, Tioman, Muadzam, Temengor dll.) dalam `ZK` ialah bulatan anggaran.
 - Derma: `DERMA` = `procentralizeapp.web.app/derma/promyday`, dilencong (firebase.json ProCentralizeApp) ke bil `dnylmce7`: banyak bayaran, maklumat pembayar siap diisi, dibuat oleh `derma.yml`. Tukar bil di situ, tak perlu APK baru. Kosong = Sokong Kami tak keluar.
+
+## Cari Barang dan Scan tulisan (Dis 2026)
+- `S.lf` = {id, n nama, p tempat, o nota, d, m, lk daerah, h hilang, ph}. Gambar dalam IndexedDB `ph` (`{img}`), ikut masuk ke backup berkunci. Gambar barang yang dipadam dibuang pada pembukaan app seterusnya (`lfClean`), supaya Batal masih boleh.
+- `NT.look(id,b64)` -> `onLook`: label ML Kit (Inggeris) dipadan ke nama BM dalam `LB`. Label umum tidak dipadan.
+- `scB(mod)` = butang Scan tulisan; `tek()` baca nama, nota, tarikh, masa, jumlah RM, telefon; `scFill()` isi borang. Mod: f urusan/bil, x luput, e nombor, r belanja, b senarai beli.
+- `.github/cup.jpg`: gambar ujian dari scikit-image (CC0).

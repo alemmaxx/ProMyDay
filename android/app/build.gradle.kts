@@ -53,5 +53,6 @@ dependencies {
     implementation("androidx.fragment:fragment-ktx:1.8.2")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.webkit:webkit:1.11.0")
+    implementation("com.google.mlkit:image-labeling:17.0.9")     // names a photographed thing, on the phone itself
     implementation("com.google.mlkit:text-recognition:16.0.1")   // reads note photos on the phone itself
 }
