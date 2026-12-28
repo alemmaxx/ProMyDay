@@ -95,3 +95,4 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - Memasak (`masak`): menu `S.mn`, bahan siap dalam `MS`, kuantiti ikut bilangan orang (`mQ`), `pB` baca "Telur 2 biji". Masuk senarai beli sebagai `S.sh[].z={q,u}`; bahan dan unit yang sama digabung.
 - Lagu alarm: `Song` (Alarms.kt) simpan salinan lagu dalam `files/songs/<kunci>`: `all`, `solat` atau id urusan. Elemen ke-4 dalam `plan.n` ialah kunci lagu. Tak termasuk dalam backup.
 - Insurans (`insurans`): `S.ins`. Tarikh perbaharui masuk peringatan, Akan Datang (`exs()`). Bayaran bulanan boleh jadi bil (`bl`). Kad perubatan dipapar dalam Kecemasan ikut orang.
+- Kongsi (`kongsi`): `shI()` senaraikan semua info, `shE/shD` bina dan baca link (deflate + base64url selepas #), `RV` menapis setiap medan yang diterima. Page link: ProCentralizeApp `kongsi/promyday/`, `wellknown/assetlinks.json` (cap jari sijil APK). Simpanan (password) tak dikongsi.

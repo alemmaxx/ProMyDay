@@ -104,7 +104,12 @@ class MainActivity : FragmentActivity() {
     fun back() = js("onResume2&&onResume2()")
 
     @SuppressLint("SetJavaScriptEnabled")
+    /* info shared by another person: only handed to the screens, which check it and ask before anything is saved */
+    private var inbox = ""
+    private fun take(i: Intent?) { val f = i?.data?.encodedFragment ?: return; if (i.action == Intent.ACTION_VIEW && f.length <= 20_001 && Regex("[01][A-Za-z0-9_-]{4,}").matches(f)) { inbox = f; Log.i("pmday", "inbox ${f.length}") } }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); take(intent); if (inbox.isNotEmpty()) js("onInbox&&onInbox()") }
     override fun onCreate(s: Bundle?) { super.onCreate(s); inst = this
+        if (s == null && 0 == intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) take(intent)
         if (0 != applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) WebView.setWebContentsDebuggingEnabled(true)
         val assets = WebViewAssetLoader.Builder().addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         w = WebView(this); setContentView(FrameLayout(this).apply { addView(w, -1, -1); addView(cover(), -1, -1) }); if (lockOn()) lock(); w.setBackgroundColor(Color.TRANSPARENT)
@@ -249,6 +254,8 @@ class MainActivity : FragmentActivity() {
         @JavascriptInterface fun songPlay(k: String) { main.post { hush(); val f = Song.pick(c, k); try { play = android.media.MediaPlayer().apply { setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
             if (f != null) setDataSource(f.path) else setDataSource(c, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)); setOnCompletionListener { hush(); js("onHush()") }; prepare(); start() } } catch (e: Exception) { hush(); js("onHush()") } } }
         @JavascriptInterface fun songStop() { main.post { hush() } }
+        @JavascriptInterface fun inbox(): String { val t = inbox; inbox = ""; return t }
+        @JavascriptInterface fun share(t: String) { main.post { try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null)) } catch (e: Exception) { Log.e("pmday", "share", e) } } }
         @JavascriptInterface fun compassCan() = compass.can()
         @JavascriptInterface fun compassOn(la: Double, lo: Double) { main.post { compass.start(la.toFloat(), lo.toFloat()) } }
         @JavascriptInterface fun compassOff() { main.post { compass.stop() } }
