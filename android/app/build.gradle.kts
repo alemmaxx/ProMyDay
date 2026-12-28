@@ -43,6 +43,7 @@ android {
     sourceSets["main"].assets.srcDir(webOut)
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
+    packaging { jniLibs { useLegacyPackaging = true } }   // compressed inside the APK: the download is about 20 MB smaller
     lint { checkReleaseBuilds = false; abortOnError = false }
 }
 tasks.named("preBuild") { dependsOn(web) }
