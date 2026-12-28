@@ -76,3 +76,10 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - `NT.look(id,b64)` -> `onLook`: label ML Kit (Inggeris) dipadan ke nama BM dalam `LB`. Label umum tidak dipadan.
 - `scB(mod)` = butang Scan tulisan; `tek()` baca nama, nota, tarikh, masa, jumlah RM, telefon; `scFill()` isi borang. Mod: f urusan/bil, x luput, e nombor, r belanja, b senarai beli.
 - `.github/cup.jpg`: gambar ujian dari scikit-image (CC0).
+
+## Kemas (28 Dis 2026)
+- Cuaca sekarang: `loadObs` ambil METAR stesen terdekat (aviationweather.gov, NOAA, domain awam) setiap 10 minit; hanya kod stesen dihantar. Hujan ditunjuk jika stesen dalam 20 km lapor hujan. Ramalan MET Malaysia kekal di halaman Cuaca sahaja dan tak pernah menurunkan hujan pada langit. Pengguna boleh betulkan (`S.wo`, sejam).
+- Bil tiada tarikh: sekali sebulan, pilihan alarm (hari bulan dan masa). Bayar menandakan semua bulan tertunggak.
+- Masa alarm: `tmB` + `data-tm` (id urusan, atau r<nombor> untuk Rutin).
+- Mesej Disimpan dibuang; Batal hanya selepas padam.
+- Muka depan: 4 petak sebaris, muat satu skrin pada telefon 740 px ke atas.
