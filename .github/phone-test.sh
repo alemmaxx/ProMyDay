@@ -1,6 +1,7 @@
 #!/bin/bash
 # The whole app on an emulator: first start, alarm with the screen locked, reminder, reading a note photo, restart.
 mkdir -p shots; P=com.promyday.app; R=shots/result.txt; : > $R
+adb() { timeout 120 adb "$@" </dev/null; }; node() { timeout 100 node "$@" </dev/null || echo "$2: no answer"; }   # nothing may hang the test
 say() { echo "$*" | tee -a $R; }
 adb shell settings put global hide_error_dialogs 1; adb logcat -c
 adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk
