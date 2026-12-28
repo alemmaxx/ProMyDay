@@ -162,7 +162,33 @@ class MainActivity : FragmentActivity() {
                 override fun onAuthenticationError(n: Int, t: CharSequence) { end(); Log.i("pmday", "lock error $n"); if (n == BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL) ok() } })
             .authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(Clock.say(this, "Buka ProMyDay", "Unlock ProMyDay")).setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL).build())
         } catch (e: Exception) { Log.e("pmday", "lock", e); end() } }
-    override fun onPause() { super.onPause(); w.onPause() }
+    override fun onPause() { super.onPause(); w.onPause(); compass.stop() }
+
+    /* qibla compass: degrees from true north for the way the top of the phone points. Runs only while that page is open */
+    private val compass = object : android.hardware.SensorEventListener {
+        private val sm by lazy { getSystemService(android.hardware.SensorManager::class.java) }
+        private var on = false; private var decl = 0f; private var last = 0L; private var acc = 3; private var ut = 0f
+        private var g: FloatArray? = null; private var m: FloatArray? = null; private var x = 0.0; private var y = 0.0
+        private fun s(t: Int) = sm.getDefaultSensor(t)
+        private fun turn() = s(android.hardware.Sensor.TYPE_ROTATION_VECTOR).takeIf { s(android.hardware.Sensor.TYPE_GYROSCOPE) != null }
+        fun can() = s(android.hardware.Sensor.TYPE_MAGNETIC_FIELD) != null && s(android.hardware.Sensor.TYPE_ACCELEROMETER) != null
+        fun start(la: Float, lo: Float) { if (on || !can()) return; on = true; x = 0.0; y = 0.0; g = null; m = null
+            decl = android.hardware.GeomagneticField(la, lo, 30f, System.currentTimeMillis()).declination
+            listOfNotNull(turn(), s(android.hardware.Sensor.TYPE_MAGNETIC_FIELD), s(android.hardware.Sensor.TYPE_ACCELEROMETER).takeIf { turn() == null }).forEach { sm.registerListener(this, it, 40_000) } }
+        fun stop() { if (on) { on = false; sm.unregisterListener(this) } }
+        override fun onAccuracyChanged(q: android.hardware.Sensor, a: Int) { if (q.type == android.hardware.Sensor.TYPE_MAGNETIC_FIELD) acc = a }
+        private fun mix(o: FloatArray?, v: FloatArray) = FloatArray(3) { if (o == null) v[it] else o[it] + 0.2f * (v[it] - o[it]) }
+        override fun onSensorChanged(e: android.hardware.SensorEvent) { val rm = FloatArray(9); val v = e.values
+            when (e.sensor.type) {
+                android.hardware.Sensor.TYPE_ROTATION_VECTOR -> android.hardware.SensorManager.getRotationMatrixFromVector(rm, v)
+                android.hardware.Sensor.TYPE_MAGNETIC_FIELD -> { ut = Math.sqrt((v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).toDouble()).toFloat(); m = mix(m, v); return }
+                else -> { g = mix(g, v); if (m == null || !android.hardware.SensorManager.getRotationMatrix(rm, null, g, m)) return } }
+            /* flat: where the top edge points. Held up like a mirror: where the back points */
+            val up = Math.abs(rm[7]) > 0.82f; val e0 = (if (up) -rm[2] else rm[1]).toDouble(); val n0 = (if (up) -rm[5] else rm[4]).toDouble(); val h = Math.hypot(e0, n0); if (h < 0.05) return
+            x += 0.3 * (e0 / h - x); y += 0.3 * (n0 / h - y)
+            val t = SystemClock.elapsedRealtime(); if (t - last < 60) return; last = t
+            js("onKompas&&onKompas(${"%.1f".format(java.util.Locale.US, (Math.toDegrees(Math.atan2(x, y)) + decl + 720) % 360)},$acc,${ut.toInt()})") }
+    }
     override fun onDestroy() { if (inst == this) inst = null; File(cacheDir, "cam").deleteRecursively(); w.destroy(); super.onDestroy() }
 
     /* what the screens may ask the phone to do; only our own page inside the app can reach it */
@@ -202,6 +228,11 @@ class MainActivity : FragmentActivity() {
             main.postDelayed({ if (!done) { left = 1; end(null); stop.cancel() } }, 20_000) }
         @JavascriptInterface fun pin() { main.post { android.appwidget.AppWidgetManager.getInstance(c).requestPinAppWidget(ComponentName(c, Widget::class.java), null, null) } }
         @JavascriptInterface fun takeDone() = Plan.takeDone(c)
+
+        @JavascriptInterface fun compassCan() = compass.can()
+        @JavascriptInterface fun compassOn(la: Double, lo: Double) { main.post { compass.start(la.toFloat(), lo.toFloat()) } }
+        @JavascriptInterface fun compassOff() { main.post { compass.stop() } }
+        @JavascriptInterface fun buzz() { main.post { w.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) } }
 
         /* the lock turns itself on after the first setup; turning it off asks for the phone's lock first */
         @JavascriptInterface fun lockInit() { main.post { if (!Plan.p(c).contains("lock")) { Plan.p(c).edit().putBoolean("lock", true).apply(); hide(false) } } }

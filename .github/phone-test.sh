@@ -41,6 +41,8 @@ adb shell cmd statusbar collapse; sleep 1
 # the widget: its picture, and ticking a task in it
 adb shell am start -W -n $P/.WidgetTest >/dev/null; sleep 2; pic 6-widget; tap "Siap"; sleep 2; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4
 node .github/page.mjs done 2>&1 | tee -a $R
+# qibla: phone flat, its top turned to 292 degrees
+adb emu sensor set acceleration 0:0:9.81; adb emu sensor set magnetic-field 37:15:-5; sleep 3; node .github/page.mjs qibla 2>&1 | tee -a $R; pic 5c-qibla
 # photo of a thing, and a scanned shopping list
 node .github/page.mjs lost 2>&1 | tee -a $R
 # automatic backup into a file that is chosen once
@@ -66,4 +68,4 @@ adb reboot; adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop s
 say "after restart: $(adb logcat -d -s pmday:I | grep -E 'boot|next2' | tail -2 | xargs)"
 adb shell dumpsys alarm | grep -q "$P" && adb logcat -d -s pmday:I | grep -qE "next2 [0-9]{13}" && say "RESTART OK"
 adb logcat -d -s pmday:* AndroidRuntime:E >> shots/log.txt
-cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
+cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}

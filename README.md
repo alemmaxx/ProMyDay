@@ -91,3 +91,5 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - Hari Ini (`hari`): urusan hari ini, yang lewat dan bil belum bayar dalam satu senarai. Dibuka dari kiraan di muka depan.
 - Duit tambahan: `S.inc`, dikira dalam `gaji()` untuk bulan kira semasa. Kuantiti: `S.sh[].q`, `S.sp[].q` dan `u` (harga seunit), `a` ialah jumlah.
 - Skrin kunci: lukisan sendiri siang dan malam, dibina oleh `tools/kunci.py`.
+- Arah kiblat (`kiblat`, butang tengah): bearing dikira dalam telefon, `Native.compassOn` -> `onKompas(darjah, ketepatan, uT)`. Tambah cepat dipindah ke kotak Tambah di muka depan.
+- Memasak (`masak`): menu `S.mn`, bahan siap dalam `MS`, kuantiti ikut bilangan orang (`mQ`), `pB` baca "Telur 2 biji". Masuk senarai beli sebagai `S.sh[].z={q,u}`; bahan dan unit yang sama digabung.
