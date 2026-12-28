@@ -31,7 +31,10 @@ for i in $(seq 80); do adb shell dumpsys notification --noredact | grep -q "Uji 
 adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; adb shell cmd statusbar expand-notifications; sleep 2; pic 5-reminder; adb shell cmd statusbar collapse
 tap() { local B q; for q in 1 2 3; do adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; B=$(adb shell cat /sdcard/u.xml 2>/dev/null | grep -oiE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -oE '[0-9]+' | tail -4 | xargs); [ -n "$B" ] && break; [ "$2" = once ] && break; sleep 1; done; set -- $B; [ -n "$4" ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); }
 # "Done" on the notification marks the task inside the app
-adb shell cmd statusbar expand-notifications; sleep 2; tap "Siap"; sleep 1
+adb shell cmd statusbar expand-notifications; sleep 2; tap "Siap"; sleep 2; pic 5b-after
+fired() { adb logcat -d -s pmday:I | grep -c "fire done"; }
+say "after tap by name: $(fired); seen: $(adb shell cat /sdcard/u.xml | grep -oE 'text="Siap"[^>]*' | head -2 | cut -c1-260 | xargs)"
+[ "$(fired)" = 0 ] && { adb shell cmd statusbar expand-notifications; sleep 3; adb shell input tap 224 851; sleep 2; say "after tap by place: $(fired)"; }
 [ -z "$(adb shell dumpsys notification --noredact | grep 'Uji peringatan' | grep -v -i history | head -1)" ] && say "notification gone"
 adb shell cmd statusbar collapse; sleep 1
 # the widget: its picture, and ticking a task in it
