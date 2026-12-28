@@ -81,6 +81,6 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - Cuaca sekarang: `loadObs` ambil METAR stesen terdekat (aviationweather.gov, NOAA, domain awam) setiap 10 minit; hanya kod stesen dihantar. Hujan ditunjuk jika stesen dalam 20 km lapor hujan. Ramalan MET Malaysia kekal di halaman Cuaca sahaja dan tak pernah menurunkan hujan pada langit. Pengguna boleh betulkan (`S.wo`, sejam).
 - Bil tiada tarikh: sekali sebulan, pilihan alarm (hari bulan dan masa). Bayar menandakan semua bulan tertunggak.
 - Masa alarm: `tmB` + `data-tm` (id urusan, atau r<nombor> untuk Rutin).
-- Mesej Disimpan dibuang; Batal hanya selepas padam.
+- Tiada mesej selepas simpan atau padam. Padam terus hilang; hanya Padam tab dan padam profil anak perlu ditekan dua kali. `QT` = mesej yang disenyapkan.
 - Muka depan: 4 petak sebaris, muat satu skrin pada telefon 740 px ke atas.
 - Akan datang (`upc`): cuti umum ikut negeri, tarikh Islam, cuti sekolah, tarikh penting sendiri (tahunan atau ingat awal 7 hari ke atas), barang luput. 2 acara; 3 jika yang ketiga dalam 14 hari atau rapat dengan yang kedua.
