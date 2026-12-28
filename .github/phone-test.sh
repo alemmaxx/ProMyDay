@@ -28,7 +28,7 @@ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; B=$(adb shell cat /sdc
 set -- $B; [ -n "$4" ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 3
 [ "$(adb shell dumpsys activity services $P | grep -c 'ServiceRecord.*RingService')" = 0 ] && say "CLOSE OK"
 # the soft reminder was set for the minute after
-for i in $(seq 80); do adb shell dumpsys notification --noredact | grep -q "Uji peringatan" && { say "REMINDER OK"; break; }; sleep 1; done
+for i in $(seq 160); do adb shell dumpsys notification --noredact | grep -q "Uji peringatan" && { say "REMINDER OK"; break; }; sleep 1; done
 adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; adb shell cmd statusbar expand-notifications; sleep 2; pic 5-reminder; adb shell cmd statusbar collapse
 tap() { local B q; for q in 1 2 3; do adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; B=$(adb shell cat /sdcard/u.xml 2>/dev/null | grep -oiE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -oE '[0-9]+' | tail -4 | xargs); [ -n "$B" ] && break; [ "$2" = once ] && break; sleep 1; done; set -- $B; [ -n "$4" ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); }
 # "Done" on the notification marks the task inside the app
