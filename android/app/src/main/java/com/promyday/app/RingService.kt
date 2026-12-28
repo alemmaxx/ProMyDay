@@ -36,9 +36,9 @@ class RingService : Service() {
         when (i?.action) {
             "stop" -> { done(); return START_NOT_STICKY }
             "done" -> { Plan.tick(this, keys); done(); Clock.next(this); MainActivity.inst?.back(); return START_NOT_STICKY }
-            "snooze" -> { Clock.snooze(this, title, 5 * 60_000L, keys); done(); return START_NOT_STICKY }
+            "snooze" -> { Clock.snooze(this, title, 5 * 60_000L, keys, song); done(); return START_NOT_STICKY }
         }
-        title = i?.getStringExtra("t") ?: "ProMyDay"; keys = i?.getStringExtra("k") ?: ""; at = i?.getLongExtra("at", 0L)?.takeIf { it > 0 } ?: System.currentTimeMillis()
+        title = i?.getStringExtra("t") ?: "ProMyDay"; keys = i?.getStringExtra("k") ?: ""; song = i?.getStringExtra("s") ?: ""; at = i?.getLongExtra("at", 0L)?.takeIf { it > 0 } ?: System.currentTimeMillis()
         val full = PendingIntent.getActivity(this, 4, Intent(this, AlarmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         fun act(a: String, c: Int) = PendingIntent.getService(this, c, Intent(this, RingService::class.java).setAction(a), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, "ring").setSmallIcon(R.drawable.ic_note).setColor(0xFFC92A2A.toInt()).setContentTitle(title).setContentText(Clock.hhmm(at)).setCategory(Notification.CATEGORY_ALARM)
@@ -55,7 +55,8 @@ class RingService : Service() {
     }
     private fun sound() {
         val aa = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
-        for (t in listOf(RingtoneManager.TYPE_ALARM, RingtoneManager.TYPE_RINGTONE, RingtoneManager.TYPE_NOTIFICATION)) { val u = RingtoneManager.getActualDefaultRingtoneUri(this, t) ?: RingtoneManager.getDefaultUri(t) ?: continue
+        Song.pick(this, song)?.let { f -> try { mp = MediaPlayer().apply { setAudioAttributes(aa); setDataSource(f.path); isLooping = true; prepare(); start() }; Log.i("pmday", "song ${f.name}") } catch (e: Exception) { Log.e("pmday", "song", e); mp?.release(); mp = null } }
+        if (mp == null) for (t in listOf(RingtoneManager.TYPE_ALARM, RingtoneManager.TYPE_RINGTONE, RingtoneManager.TYPE_NOTIFICATION)) { val u = RingtoneManager.getActualDefaultRingtoneUri(this, t) ?: RingtoneManager.getDefaultUri(t) ?: continue
             try { mp = MediaPlayer().apply { setAudioAttributes(aa); setDataSource(this@RingService, u); isLooping = true; prepare(); start() }; break } catch (e: Exception) { mp?.release(); mp = null } }
         @Suppress("DEPRECATION") (getSystemService(Context.VIBRATOR_SERVICE) as Vibrator).vibrate(VibrationEffect.createWaveform(longArrayOf(0, 700, 500), 0), aa)
     }
@@ -63,7 +64,7 @@ class RingService : Service() {
         @Suppress("DEPRECATION") (getSystemService(Context.VIBRATOR_SERVICE) as Vibrator).cancel()
         wl?.let { if (it.isHeld) it.release() }; wl = null; AlarmActivity.inst?.finish(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); Log.i("pmday", "ring closed") }
     override fun onDestroy() { if (on) done(); super.onDestroy() }
-    companion object { @Volatile var on = false; var title = ""; var keys = ""; var at = 0L }
+    companion object { @Volatile var on = false; var title = ""; var keys = ""; var song = ""; var at = 0L }
 }
 
 /* shown over the lock screen */

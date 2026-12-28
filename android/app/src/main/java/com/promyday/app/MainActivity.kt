@@ -80,6 +80,17 @@ class MainActivity : FragmentActivity() {
     private val choose = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val u = r.data?.data ?: shot?.takeIf { r.resultCode == RESULT_OK && (File(cacheDir, "cam/note.jpg").length() > 0) }
         pick?.onReceiveValue(if (r.resultCode == RESULT_OK && u != null) arrayOf(u) else emptyArray()); pick = null; shot = null }
+    /* alarm song: a phone tone or any sound file, copied into the app after a test that it can be played */
+    private var songKey = ""; private var play: android.media.MediaPlayer? = null
+    private val songPick = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> val k = songKey; songKey = ""
+        @Suppress("DEPRECATION") val u: Uri? = r.data?.data ?: r.data?.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        if (r.resultCode == RESULT_OK && u != null && k.isNotEmpty()) Thread { val tmp = File(cacheDir, "song.tmp"); val ok = try {
+                contentResolver.openInputStream(u)!!.use { i -> tmp.outputStream().use { o -> val b = ByteArray(65536); var n = 0L; while (true) { val c = i.read(b); if (c < 0) break; n += c; check(n < 40_000_000); o.write(b, 0, c) } } }
+                android.media.MediaPlayer().apply { try { setDataSource(tmp.path); prepare(); check(duration != 0) } finally { release() } }
+                val n = (try { if (r.data?.data == null) android.media.RingtoneManager.getRingtone(this, u)?.getTitle(this) else contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } } catch (e: Exception) { null } ?: "Lagu").substringBeforeLast('.').take(60)
+                tmp.copyTo(Song.file(this, k), true); Plan.p(this).edit().putString("song_$k", n).commit(); true
+            } catch (e: Exception) { Log.e("pmday", "song", e); false }; tmp.delete(); js("onSong($ok)") }.start() }
+    private fun hush() { try { play?.stop() } catch (e: Exception) {}; play?.release(); play = null }
     private val create = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { u ->
         val ok = u != null && try { contentResolver.openOutputStream(u, "wt")!!.use { it.write(saving!!.toByteArray()) }; true } catch (e: Exception) { false }
         saving = null; js("onSaved($ok)") }
@@ -121,7 +132,7 @@ class MainActivity : FragmentActivity() {
         main.postDelayed({ Native().upd(true) }, 4000)
     }
     override fun onStart() { super.onStart(); val away = SystemClock.elapsedRealtime() - left
-        if (left > 0 && lockOn() && away > (if (pick != null || saving != null) 600_000 else 60_000)) lock() }
+        if (left > 0 && lockOn() && away > (if (pick != null || saving != null || songKey.isNotEmpty()) 600_000 else 60_000)) lock() }
     override fun onStop() { super.onStop(); if (!locked) left = SystemClock.elapsedRealtime() }
     override fun onResume() { super.onResume(); w.onResume(); back(); if (locked && SystemClock.elapsedRealtime() - tried > 1500) unlock() }
 
@@ -162,7 +173,7 @@ class MainActivity : FragmentActivity() {
                 override fun onAuthenticationError(n: Int, t: CharSequence) { end(); Log.i("pmday", "lock error $n"); if (n == BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL) ok() } })
             .authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(Clock.say(this, "Buka ProMyDay", "Unlock ProMyDay")).setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL).build())
         } catch (e: Exception) { Log.e("pmday", "lock", e); end() } }
-    override fun onPause() { super.onPause(); w.onPause(); compass.stop() }
+    override fun onPause() { super.onPause(); w.onPause(); compass.stop(); if (play != null) { hush(); js("onHush()") } }
 
     /* qibla compass: degrees from true north for the way the top of the phone points. Runs only while that page is open */
     private val compass = object : android.hardware.SensorEventListener {
@@ -229,6 +240,15 @@ class MainActivity : FragmentActivity() {
         @JavascriptInterface fun pin() { main.post { android.appwidget.AppWidgetManager.getInstance(c).requestPinAppWidget(ComponentName(c, Widget::class.java), null, null) } }
         @JavascriptInterface fun takeDone() = Plan.takeDone(c)
 
+        @JavascriptInterface fun songName(k: String) = Song.name(c, k)
+        @JavascriptInterface fun songDel(k: String) = Song.del(c, k)
+        @JavascriptInterface fun songMove(a: String, b: String) = Song.move(c, a, b)
+        @JavascriptInterface fun songKeep(ids: String) = Song.keep(c, ids.split(",").toSet())
+        @JavascriptInterface fun songGet(k: String, tone: Boolean) { main.post { hush(); songKey = k; try { songPick.launch(if (tone) Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_ALL).putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false).putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, false)
+            else Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*")) } catch (e: Exception) { songKey = ""; js("onSong(false)") } } }
+        @JavascriptInterface fun songPlay(k: String) { main.post { hush(); val f = Song.pick(c, k); try { play = android.media.MediaPlayer().apply { setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
+            if (f != null) setDataSource(f.path) else setDataSource(c, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)); setOnCompletionListener { hush(); js("onHush()") }; prepare(); start() } } catch (e: Exception) { hush(); js("onHush()") } } }
+        @JavascriptInterface fun songStop() { main.post { hush() } }
         @JavascriptInterface fun compassCan() = compass.can()
         @JavascriptInterface fun compassOn(la: Double, lo: Double) { main.post { compass.start(la.toFloat(), lo.toFloat()) } }
         @JavascriptInterface fun compassOff() { main.post { compass.stop() } }

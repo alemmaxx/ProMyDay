@@ -20,7 +20,7 @@ import java.util.Locale
 
 /* The list of coming alarms (one year ahead), written by the screens in index.html: {lg, n:[[title, level]], t:[time, n-index, ...]} */
 object Plan {
-    class One(val at: Long, val title: String, val level: Int, val id: String) { val key get() = if (id.isEmpty()) "" else id + "|" + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(at)) }
+    class One(val at: Long, val title: String, val level: Int, val id: String, val song: String) { val key get() = if (id.isEmpty()) "" else id + "|" + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(at)) }
     private var cache: List<One>? = null
     private fun file(c: Context) = File(c.filesDir, "plan.json")
     fun p(c: Context) = c.getSharedPreferences("pm", Context.MODE_PRIVATE)!!
@@ -40,8 +40,20 @@ object Plan {
     @Synchronized fun tick(c: Context, keys: String) { val k = keys.split("\n").filter { it.contains('|') }; if (k.isNotEmpty()) p(c).edit().putStringSet("done", done(c) + k).commit() }
     @Synchronized fun takeDone(c: Context): String { val a = org.json.JSONArray(done(c).toList()); p(c).edit().remove("done").commit(); return a.toString() }
     private fun read(json: String): List<One> { val o = JSONObject(json); val n = o.getJSONArray("n"); val t = o.getJSONArray("t")
-        return List(t.length() / 2) { i -> val x = n.getJSONArray(t.getInt(i * 2 + 1)); One(t.getLong(i * 2), x.getString(0), x.getInt(1), x.optString(2)) }.sortedBy { it.at } }
+        return List(t.length() / 2) { i -> val x = n.getJSONArray(t.getInt(i * 2 + 1)); One(t.getLong(i * 2), x.getString(0), x.getInt(1), x.optString(2), x.optString(3)) }.sortedBy { it.at } }
     @Synchronized fun all(c: Context): List<One> = cache ?: (try { read(file(c).readText()) } catch (e: Exception) { emptyList() }).also { cache = it }
+}
+
+/* alarm songs: a copy is kept inside the app, so the alarm still has it when the original is moved or deleted.
+   Key: a task's id, "solat" for prayer times, "all" for every other alarm */
+object Song {
+    fun file(c: Context, k: String) = File(File(c.filesDir, "songs").apply { mkdirs() }, k.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.ifEmpty { "x" })
+    fun has(c: Context, k: String) = k.isNotEmpty() && file(c, k).length() > 0
+    fun pick(c: Context, k: String): File? = listOf(k, if (k == "solat") "" else "all").firstOrNull { has(c, it) }?.let { file(c, it) }
+    fun name(c: Context, k: String) = if (has(c, k)) Plan.p(c).getString("song_$k", "")!! else ""
+    fun del(c: Context, k: String) { file(c, k).delete(); Plan.p(c).edit().remove("song_$k").apply() }
+    fun move(c: Context, a: String, b: String) { if (has(c, a)) { val n = name(c, a); file(c, b).delete(); file(c, a).renameTo(file(c, b)); Plan.p(c).edit().putString("song_$b", n).remove("song_$a").apply() } }
+    fun keep(c: Context, ids: Set<String>) { File(c.filesDir, "songs").listFiles()?.forEach { if (it.name !in ids && it.name != "all" && it.name != "solat") del(c, it.name) } }
 }
 
 object Clock {
@@ -71,7 +83,7 @@ object Clock {
         Widget.show(c)
     }
     fun snoozeAt(c: Context, at: Long) { Plan.p(c).edit().putLong("snooze", at).apply(); set(c, at, pi(c, 3, "snooze"), true) }
-    fun snooze(c: Context, title: String, ms: Long, keys: String = "") { Plan.p(c).edit().putString("snoozeT", title).putString("snoozeK", keys).apply(); snoozeAt(c, System.currentTimeMillis() + ms) }
+    fun snooze(c: Context, title: String, ms: Long, keys: String = "", song: String = "") { Plan.p(c).edit().putString("snoozeS", song).putString("snoozeT", title).putString("snoozeK", keys).apply(); snoozeAt(c, System.currentTimeMillis() + ms) }
 
     fun channels(c: Context) { val m = c.getSystemService(NotificationManager::class.java)
         m.createNotificationChannel(NotificationChannel("ring", say(c, "Alarm", "Alarms"), NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null); enableVibration(false); setBypassDnd(true); lockscreenVisibility = Notification.VISIBILITY_PUBLIC })
@@ -81,8 +93,8 @@ object Clock {
     fun note(c: Context, id: Int, title: String, text: String, keys: String = "") { channels(c)
         try { c.getSystemService(NotificationManager::class.java).notify(id, Notification.Builder(c, "note").setSmallIcon(R.drawable.ic_note).setColor(0xFF1769C4.toInt()).setContentTitle(title.substringBefore('\n')).setContentText(title.substringAfter('\n', text))
             .setStyle(Notification.BigTextStyle().bigText(title.substringAfter('\n', text))).setContentIntent(open(c)).setAutoCancel(true).setShowWhen(true).apply { if (keys.isNotEmpty()) addAction(Notification.Action.Builder(null, say(c, "Siap", "Done"), doneIntent(c, keys, id)).build()) }.build()) } catch (e: SecurityException) {} }
-    fun ring(c: Context, title: String, at: Long, keys: String = "") { channels(c)
-        val i = Intent(c, RingService::class.java).putExtra("t", title).putExtra("at", at).putExtra("k", keys)
+    fun ring(c: Context, title: String, at: Long, keys: String = "", song: String = "") { channels(c)
+        val i = Intent(c, RingService::class.java).putExtra("t", title).putExtra("at", at).putExtra("k", keys).putExtra("s", song)
         try { c.startForegroundService(i) } catch (e: Exception) { Log.e("pmday", "ring", e); note(c, (at / 1000).toInt(), title, hhmm(at)) } }
 }
 
@@ -93,12 +105,12 @@ class Fire : BroadcastReceiver() {
             "done" -> { Plan.tick(c, i.getStringExtra("k") ?: ""); c.getSystemService(NotificationManager::class.java).cancel(i.getIntExtra("n", 0)); Clock.next(c); MainActivity.inst?.back() }
             "widget" -> Widget.show(c)
             Clock.WARN -> Clock.note(c, 7, "ProMyDay", Clock.say(c, "Buka app sekali untuk sambung alarm", "Open the app once to continue your alarms"))
-            "snooze" -> { sp.edit().remove("snooze").apply(); Clock.ring(c, sp.getString("snoozeT", "ProMyDay")!!, now, sp.getString("snoozeK", "")!!) }
+            "snooze" -> { sp.edit().remove("snooze").apply(); Clock.ring(c, sp.getString("snoozeT", "ProMyDay")!!, now, sp.getString("snoozeK", "")!!, sp.getString("snoozeS", "")!!) }
             else -> { val lv = if (i.action == Clock.RING) 2 else 1; val from = sp.getLong("last$lv", now - 60_000)
                 val dn = Plan.done(c); val due = Plan.all(c).filter { it.level == lv && it.at > from && it.at <= now + 1500 && it.key !in dn }
                 sp.edit().putLong("last$lv", maxOf(now, due.maxOfOrNull { it.at } ?: 0)).commit()
                 val fresh = due.filter { now - it.at < 15 * 60_000 }
-                if (fresh.isNotEmpty()) { if (lv == 2) Clock.ring(c, fresh.joinToString(", ") { it.title }, fresh.last().at, fresh.joinToString("\n") { it.key }.trim()) else fresh.takeLast(6).forEach { Clock.note(c, (it.at / 1000).toInt() + it.title.hashCode(), it.title, Clock.hhmm(it.at), it.key) } }
+                if (fresh.isNotEmpty()) { if (lv == 2) Clock.ring(c, fresh.joinToString(", ") { it.title }, fresh.last().at, fresh.joinToString("\n") { it.key }.trim(), fresh.map { it.song }.firstOrNull { Song.has(c, it) } ?: "") else fresh.takeLast(6).forEach { Clock.note(c, (it.at / 1000).toInt() + it.title.hashCode(), it.title, Clock.hhmm(it.at), it.key) } }
                 Clock.next(c) }
         }
     }
