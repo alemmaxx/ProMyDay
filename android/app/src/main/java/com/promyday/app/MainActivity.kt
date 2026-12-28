@@ -30,7 +30,16 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.activity.ComponentActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.fragment.app.FragmentActivity
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
@@ -45,7 +54,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private lateinit var w: WebView
     private val main = Handler(Looper.getMainLooper())
     private var pick: ValueCallback<Array<Uri>>? = null
@@ -60,11 +69,16 @@ class MainActivity : ComponentActivity() {
         val ok = u != null && try { contentResolver.openOutputStream(u, "wt")!!.use { it.write(saving!!.toByteArray()) }; true } catch (e: Exception) { false }
         saving = null; js("onSaved($ok)") }
 
+    /* the place for the automatic backup is chosen once (phone folder, Google Drive...) and written again each time */
+    private val autoTo = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> val u = r.data?.data
+        val ok = r.resultCode == RESULT_OK && u != null && try { contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION); true } catch (e: Exception) { false }
+        if (ok) Plan.p(this).edit().putString("auto_uri", u.toString()).apply(); js("onPick($ok)") }
+
     private fun js(s: String) = main.post { w.evaluateJavascript("window.$s", null) }
-    private fun back() = js("onResume2&&onResume2()")
+    fun back() = js("onResume2&&onResume2()")
 
     @SuppressLint("SetJavaScriptEnabled")
-    override fun onCreate(s: Bundle?) { super.onCreate(s)
+    override fun onCreate(s: Bundle?) { super.onCreate(s); inst = this
         if (0 != applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) WebView.setWebContentsDebuggingEnabled(true)
         val assets = WebViewAssetLoader.Builder().addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         w = WebView(this); setContentView(w); w.setBackgroundColor(Color.TRANSPARENT)
@@ -92,7 +106,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onResume() { super.onResume(); w.onResume(); back() }
     override fun onPause() { super.onPause(); w.onPause() }
-    override fun onDestroy() { File(cacheDir, "cam").deleteRecursively(); w.destroy(); super.onDestroy() }
+    override fun onDestroy() { if (inst == this) inst = null; File(cacheDir, "cam").deleteRecursively(); w.destroy(); super.onDestroy() }
 
     /* what the screens may ask the phone to do; only our own page inside the app can reach it */
     inner class Native {
@@ -102,7 +116,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun status(): String { val nm = getSystemService(NotificationManager::class.java)
             return JSONObject().put("notif", nm.areNotificationsEnabled()).put("exact", Clock.exact(c)).put("full", Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent())
                 .put("battery", getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)).put("auto", pages[Build.MANUFACTURER.lowercase()] == null || Plan.p(c).getBoolean("auto", false))
-                .put("ver", packageManager.getPackageInfo(packageName, 0).versionName).toString() }
+                .put("pin", android.appwidget.AppWidgetManager.getInstance(c).isRequestPinAppWidgetSupported).put("ver", packageManager.getPackageInfo(packageName, 0).versionName).toString() }
         @SuppressLint("BatteryLife")
         @JavascriptInterface fun fix(k: String) { main.post { val me = Uri.parse("package:$packageName"); fun go(i: Intent) = try { startActivity(i); true } catch (e: Exception) { false }
             when (k) {
@@ -113,6 +127,37 @@ class MainActivity : ComponentActivity() {
                 "battery" -> go(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me)) || go(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                 "auto" -> { Plan.p(c).edit().putBoolean("auto", true).apply(); (pages[Build.MANUFACTURER.lowercase()] ?: emptyList()).any { go(Intent().setComponent(ComponentName.unflattenFromString(it))) } || go(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me)) }
             } } }
+        @JavascriptInterface fun pin() { main.post { android.appwidget.AppWidgetManager.getInstance(c).requestPinAppWidget(ComponentName(c, Widget::class.java), null, null) } }
+        @JavascriptInterface fun takeDone() = Plan.takeDone(c)
+
+        /* automatic backup: already locked by the page. One copy inside the app (Android's own Google backup may keep it), one at the chosen place */
+        @JavascriptInterface fun autoPick(name: String) { main.post { try { autoTo.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, name).addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)) } catch (e: Exception) { js("onPick(false)") } } }
+        @JavascriptInterface fun auto(t: String) { Thread { val ok = try { val b = t.toByteArray(); val tmp = File(filesDir, "auto.tmp"); tmp.writeBytes(b); tmp.renameTo(File(filesDir, "auto.pmd"))
+            contentResolver.openOutputStream(Uri.parse(Plan.p(c).getString("auto_uri", "")), "wt")!!.use { it.write(b) }; true } catch (e: Exception) { Log.e("pmday", "auto", e); false }; js("onAuto($ok)") }.start() }
+        @JavascriptInterface fun found(): String = try { File(filesDir, "auto.pmd").readText() } catch (e: Exception) { "" }
+
+        /* fingerprint: the main password is kept encrypted by a key that only opens after a real fingerprint or face check */
+        private val ks get() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        private fun cipher() = Cipher.getInstance("AES/GCM/NoPadding")
+        @JavascriptInterface fun bioCan() = BiometricManager.from(c).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
+        @JavascriptInterface fun bioHas() = Plan.p(c).contains("bio") && bioCan()
+        @JavascriptInterface fun bioClear() { Plan.p(c).edit().remove("bio").apply(); try { ks.deleteEntry("pmd") } catch (e: Exception) {} }
+        private fun ask(cp: Cipher, ok: (Cipher) -> Unit, no: () -> Unit) = main.post { try {
+            BiometricPrompt(this@MainActivity, mainExecutor2, object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult) { try { ok(r.cryptoObject!!.cipher!!) } catch (e: Exception) { no() } }
+                override fun onAuthenticationError(n: Int, s: CharSequence) = no() })
+                .authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(Clock.say(c, "Buka Simpanan", "Open vault")).setNegativeButtonText(Clock.say(c, "Guna password", "Use password")).setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG).build(), BiometricPrompt.CryptoObject(cp))
+        } catch (e: Exception) { Log.e("pmday", "bio", e); no() } }
+        private val mainExecutor2 = java.util.concurrent.Executor { main.post(it) }
+        @JavascriptInterface fun bioSave(p: String) { try {
+            KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply { init(KeyGenParameterSpec.Builder("pmd", KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).setUserAuthenticationRequired(true).setInvalidatedByBiometricEnrollment(true).build()) }.generateKey()
+            val cp = cipher().apply { init(Cipher.ENCRYPT_MODE, ks.getKey("pmd", null) as SecretKey) }
+            ask(cp, { val e = it.doFinal(p.toByteArray()); Plan.p(c).edit().putString("bio", Base64.encodeToString(it.iv, 2) + ":" + Base64.encodeToString(e, 2)).commit(); js("onBioSet(true)") }, { bioClear(); js("onBioSet(false)") })
+        } catch (e: Exception) { Log.e("pmday", "bioSave", e); bioClear(); js("onBioSet(false)") } }
+        @JavascriptInterface fun bioGet() { try { val (iv, e) = Plan.p(c).getString("bio", "")!!.split(":").map { Base64.decode(it, 2) }
+            val cp = cipher().apply { init(Cipher.DECRYPT_MODE, ks.getKey("pmd", null) as SecretKey, GCMParameterSpec(128, iv)) }
+            ask(cp, { js("onBio(${JSONObject.quote(it.doFinal(e).decodeToString())})") }, { js("onBio('')") })
+        } catch (e: Exception) { bioClear(); js("onBio('')") } }   // fingerprints on the phone were changed: the password is needed again
         @JavascriptInterface fun save(name: String, data: String) { main.post { saving = data; try { create.launch(name) } catch (e: Exception) { js("onSaved(false)") } } }
         @JavascriptInterface fun copy(t: String, secret: Boolean) { main.post { val d = ClipData.newPlainText("ProMyDay", t)
             if (secret) d.description.extras = PersistableBundle().apply { putBoolean(if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE", true) }
@@ -145,6 +190,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        var inst: MainActivity? = null
         const val HOST = "appassets.androidplatform.net"
         const val FEED = "https://github.com/alemmaxx/ProMyDay/releases/latest/download/"
         /* some makers keep their own autostart switch */

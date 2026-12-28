@@ -20,7 +20,7 @@ import java.util.Locale
 
 /* The list of coming alarms (one year ahead), written by the screens in index.html: {lg, n:[[title, level]], t:[time, n-index, ...]} */
 object Plan {
-    class One(val at: Long, val title: String, val level: Int)
+    class One(val at: Long, val title: String, val level: Int, val id: String) { val key get() = if (id.isEmpty()) "" else id + "|" + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(at)) }
     private var cache: List<One>? = null
     private fun file(c: Context) = File(c.filesDir, "plan.json")
     fun p(c: Context) = c.getSharedPreferences("pm", Context.MODE_PRIVATE)!!
@@ -30,10 +30,17 @@ object Plan {
         val l = read(json)
         val tmp = File(c.filesDir, "plan.tmp"); tmp.writeText(json); if (!tmp.renameTo(file(c))) { file(c).delete(); tmp.renameTo(file(c)) }
         p(c).edit().putBoolean("en", JSONObject(json).optString("lg") == "en").apply()
-        cache = l
+        cache = l; w = null
     }
+    /* what the home screen widget shows, per day */
+    private var w: JSONObject? = null
+    @Synchronized fun widget(c: Context): JSONObject? = w ?: (try { JSONObject(file(c).readText()).optJSONObject("w") } catch (e: Exception) { null }).also { w = it }
+    /* tasks ticked outside the app; the screens collect them when the app is opened */
+    @Synchronized fun done(c: Context) = p(c).getStringSet("done", emptySet())!!.toSet()
+    @Synchronized fun tick(c: Context, keys: String) { val k = keys.split("\n").filter { it.contains('|') }; if (k.isNotEmpty()) p(c).edit().putStringSet("done", done(c) + k).commit() }
+    @Synchronized fun takeDone(c: Context): String { val a = org.json.JSONArray(done(c).toList()); p(c).edit().remove("done").commit(); return a.toString() }
     private fun read(json: String): List<One> { val o = JSONObject(json); val n = o.getJSONArray("n"); val t = o.getJSONArray("t")
-        return List(t.length() / 2) { i -> val x = n.getJSONArray(t.getInt(i * 2 + 1)); One(t.getLong(i * 2), x.getString(0), x.getInt(1)) }.sortedBy { it.at } }
+        return List(t.length() / 2) { i -> val x = n.getJSONArray(t.getInt(i * 2 + 1)); One(t.getLong(i * 2), x.getString(0), x.getInt(1), x.optString(2)) }.sortedBy { it.at } }
     @Synchronized fun all(c: Context): List<One> = cache ?: (try { read(file(c).readText()) } catch (e: Exception) { emptyList() }).also { cache = it }
 }
 
@@ -54,26 +61,28 @@ object Clock {
 
     /* Only the next alarm of each kind is handed to Android; when it goes off, the one after it is set. */
     fun next(c: Context) {
-        val now = System.currentTimeMillis(); val l = Plan.all(c); val sp = Plan.p(c)
+        val now = System.currentTimeMillis(); val l = Plan.all(c); val sp = Plan.p(c); val dn = Plan.done(c)
         for (lv in 1..2) { val p = pi(c, lv, if (lv == 2) RING else NOTE); val from = maxOf(sp.getLong("last$lv", 0), now - 60_000)
-            val n = l.firstOrNull { it.level == lv && it.at > from }
+            val n = l.firstOrNull { it.level == lv && it.at > from && it.key !in dn }
             if (n == null) am(c).cancel(p) else set(c, n.at, p, lv == 2); Log.i("pmday", "next$lv ${n?.at} ${n?.title}") }
         val end = l.lastOrNull()?.at ?: 0; val w = pi(c, 5, WARN)
         if (end - 14 * 86_400_000L > now) set(c, end - 14 * 86_400_000L, w, false) else am(c).cancel(w)
         val sn = sp.getLong("snooze", 0); if (sn > now) snoozeAt(c, sn)
+        Widget.show(c)
     }
     fun snoozeAt(c: Context, at: Long) { Plan.p(c).edit().putLong("snooze", at).apply(); set(c, at, pi(c, 3, "snooze"), true) }
-    fun snooze(c: Context, title: String, ms: Long) { Plan.p(c).edit().putString("snoozeT", title).apply(); snoozeAt(c, System.currentTimeMillis() + ms) }
+    fun snooze(c: Context, title: String, ms: Long, keys: String = "") { Plan.p(c).edit().putString("snoozeT", title).putString("snoozeK", keys).apply(); snoozeAt(c, System.currentTimeMillis() + ms) }
 
     fun channels(c: Context) { val m = c.getSystemService(NotificationManager::class.java)
         m.createNotificationChannel(NotificationChannel("ring", say(c, "Alarm", "Alarms"), NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null); enableVibration(false); setBypassDnd(true); lockscreenVisibility = Notification.VISIBILITY_PUBLIC })
         m.createNotificationChannel(NotificationChannel("note", say(c, "Peringatan", "Reminders"), NotificationManager.IMPORTANCE_HIGH).apply {
             setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).build()); enableVibration(true) }) }
-    fun note(c: Context, id: Int, title: String, text: String) { channels(c)
+    fun doneIntent(c: Context, keys: String, nid: Int) = PendingIntent.getBroadcast(c, 6, Intent(c, Fire::class.java).setAction("done").setData(android.net.Uri.fromParts("pmd", keys, null)).putExtra("k", keys).putExtra("n", nid), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)!!
+    fun note(c: Context, id: Int, title: String, text: String, keys: String = "") { channels(c)
         try { c.getSystemService(NotificationManager::class.java).notify(id, Notification.Builder(c, "note").setSmallIcon(R.drawable.ic_note).setColor(0xFF1769C4.toInt()).setContentTitle(title.substringBefore('\n')).setContentText(title.substringAfter('\n', text))
-            .setStyle(Notification.BigTextStyle().bigText(title.substringAfter('\n', text))).setContentIntent(open(c)).setAutoCancel(true).setShowWhen(true).build()) } catch (e: SecurityException) {} }
-    fun ring(c: Context, title: String, at: Long) { channels(c)
-        val i = Intent(c, RingService::class.java).putExtra("t", title).putExtra("at", at)
+            .setStyle(Notification.BigTextStyle().bigText(title.substringAfter('\n', text))).setContentIntent(open(c)).setAutoCancel(true).setShowWhen(true).apply { if (keys.isNotEmpty()) addAction(Notification.Action.Builder(null, say(c, "Siap", "Done"), doneIntent(c, keys, id)).build()) }.build()) } catch (e: SecurityException) {} }
+    fun ring(c: Context, title: String, at: Long, keys: String = "") { channels(c)
+        val i = Intent(c, RingService::class.java).putExtra("t", title).putExtra("at", at).putExtra("k", keys)
         try { c.startForegroundService(i) } catch (e: Exception) { Log.e("pmday", "ring", e); note(c, (at / 1000).toInt(), title, hhmm(at)) } }
 }
 
@@ -81,13 +90,15 @@ class Fire : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val now = System.currentTimeMillis(); val sp = Plan.p(c); Log.i("pmday", "fire ${i.action}")
         when (i.action) {
+            "done" -> { Plan.tick(c, i.getStringExtra("k") ?: ""); c.getSystemService(NotificationManager::class.java).cancel(i.getIntExtra("n", 0)); Clock.next(c); MainActivity.inst?.back() }
+            "widget" -> Widget.show(c)
             Clock.WARN -> Clock.note(c, 7, "ProMyDay", Clock.say(c, "Buka app sekali untuk sambung alarm", "Open the app once to continue your alarms"))
-            "snooze" -> { sp.edit().remove("snooze").apply(); Clock.ring(c, sp.getString("snoozeT", "ProMyDay")!!, now) }
+            "snooze" -> { sp.edit().remove("snooze").apply(); Clock.ring(c, sp.getString("snoozeT", "ProMyDay")!!, now, sp.getString("snoozeK", "")!!) }
             else -> { val lv = if (i.action == Clock.RING) 2 else 1; val from = sp.getLong("last$lv", now - 60_000)
-                val due = Plan.all(c).filter { it.level == lv && it.at > from && it.at <= now + 1500 }
+                val dn = Plan.done(c); val due = Plan.all(c).filter { it.level == lv && it.at > from && it.at <= now + 1500 && it.key !in dn }
                 sp.edit().putLong("last$lv", maxOf(now, due.maxOfOrNull { it.at } ?: 0)).commit()
                 val fresh = due.filter { now - it.at < 15 * 60_000 }
-                if (fresh.isNotEmpty()) { if (lv == 2) Clock.ring(c, fresh.joinToString(", ") { it.title }, fresh.last().at) else fresh.takeLast(6).forEach { Clock.note(c, (it.at / 1000).toInt() + it.title.hashCode(), it.title, Clock.hhmm(it.at)) } }
+                if (fresh.isNotEmpty()) { if (lv == 2) Clock.ring(c, fresh.joinToString(", ") { it.title }, fresh.last().at, fresh.joinToString("\n") { it.key }.trim()) else fresh.takeLast(6).forEach { Clock.note(c, (it.at / 1000).toInt() + it.title.hashCode(), it.title, Clock.hhmm(it.at), it.key) } }
                 Clock.next(c) }
         }
     }

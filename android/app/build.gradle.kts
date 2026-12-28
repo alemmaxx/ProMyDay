@@ -50,6 +50,8 @@ tasks.named("preBuild") { dependsOn(web) }
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-ktx:1.9.2")
+    implementation("androidx.fragment:fragment-ktx:1.8.2")
+    implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.webkit:webkit:1.11.0")
     implementation("com.google.mlkit:text-recognition:16.0.1")   // reads note photos on the phone itself
 }
