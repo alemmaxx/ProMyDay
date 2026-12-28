@@ -1,0 +1,158 @@
+package com.promyday.app
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.PersistableBundle
+import android.os.PowerManager
+import android.provider.MediaStore
+import android.provider.Settings
+import android.util.Base64
+import android.util.Log
+import android.view.WindowManager
+import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
+import androidx.webkit.WebViewAssetLoader
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+
+class MainActivity : ComponentActivity() {
+    private lateinit var w: WebView
+    private val main = Handler(Looper.getMainLooper())
+    private var pick: ValueCallback<Array<Uri>>? = null
+    private var shot: Uri? = null
+    private var saving: String? = null
+
+    private val askNotif = registerForActivityResult(ActivityResultContracts.RequestPermission()) { back() }
+    private val choose = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val u = r.data?.data ?: shot?.takeIf { r.resultCode == RESULT_OK && (File(cacheDir, "cam/note.jpg").length() > 0) }
+        pick?.onReceiveValue(if (r.resultCode == RESULT_OK && u != null) arrayOf(u) else emptyArray()); pick = null; shot = null }
+    private val create = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { u ->
+        val ok = u != null && try { contentResolver.openOutputStream(u, "wt")!!.use { it.write(saving!!.toByteArray()) }; true } catch (e: Exception) { false }
+        saving = null; js("onSaved($ok)") }
+
+    private fun js(s: String) = main.post { w.evaluateJavascript("window.$s", null) }
+    private fun back() = js("onResume2&&onResume2()")
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(s: Bundle?) { super.onCreate(s)
+        if (0 != applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) WebView.setWebContentsDebuggingEnabled(true)
+        val assets = WebViewAssetLoader.Builder().addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this)).build()
+        w = WebView(this); setContentView(w); w.setBackgroundColor(Color.TRANSPARENT)
+        w.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false; textZoom = 100; setSupportZoom(false) }
+        w.addJavascriptInterface(Native(), "Native")
+        w.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest) = assets.shouldInterceptRequest(r.url)
+            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean { val u = r.url
+                if (u.host == HOST) return false
+                if (u.scheme == "tel") try { startActivity(Intent(Intent.ACTION_DIAL, u)) } catch (e: Exception) {}
+                return true }
+        }
+        w.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean { pick?.onReceiveValue(emptyArray()); pick = cb
+                val img = p.acceptTypes.any { it.startsWith("image") }
+                val get = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(if (img) "image/*" else "*/*")
+                val i = Intent.createChooser(get, null)
+                if (img) { val f = File(File(cacheDir, "cam").apply { mkdirs() }, "note.jpg"); f.delete(); shot = FileProvider.getUriForFile(this@MainActivity, "$packageName.files", f)
+                    i.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, shot).apply { clipData = ClipData.newRawUri("", shot) }.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION))) }
+                return try { choose.launch(i); true } catch (e: Exception) { pick = null; false } }
+        }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { w.evaluateJavascript("window.onBack&&onBack()") { if (it != "true") moveTaskToBack(true) } } })
+        Clock.channels(this); w.loadUrl("https://$HOST/index.html")
+        main.postDelayed({ Native().upd(true) }, 4000)
+    }
+    override fun onResume() { super.onResume(); w.onResume(); back() }
+    override fun onPause() { super.onPause(); w.onPause() }
+    override fun onDestroy() { File(cacheDir, "cam").deleteRecursively(); w.destroy(); super.onDestroy() }
+
+    /* what the screens may ask the phone to do; only our own page inside the app can reach it */
+    inner class Native {
+        private val c: Context get() = applicationContext
+        @JavascriptInterface fun plan(j: String) { try { Plan.save(c, j); Clock.next(c) } catch (e: Exception) { Log.e("pmday", "plan", e) } }
+        @JavascriptInterface fun test(t: String) = Clock.snooze(c, t, 10_000)
+        @JavascriptInterface fun status(): String { val nm = getSystemService(NotificationManager::class.java)
+            return JSONObject().put("notif", nm.areNotificationsEnabled()).put("exact", Clock.exact(c)).put("full", Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent())
+                .put("battery", getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)).put("auto", pages[Build.MANUFACTURER.lowercase()] == null || Plan.p(c).getBoolean("auto", false))
+                .put("ver", packageManager.getPackageInfo(packageName, 0).versionName).toString() }
+        @SuppressLint("BatteryLife")
+        @JavascriptInterface fun fix(k: String) { main.post { val me = Uri.parse("package:$packageName"); fun go(i: Intent) = try { startActivity(i); true } catch (e: Exception) { false }
+            when (k) {
+                "notif" -> if (Build.VERSION.SDK_INT >= 33 && !Plan.p(c).getBoolean("asked", false)) { Plan.p(c).edit().putBoolean("asked", true).apply(); askNotif.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                    else if (!getSystemService(NotificationManager::class.java).areNotificationsEnabled()) go(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                "exact" -> if (Build.VERSION.SDK_INT >= 31) go(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, me))
+                "full" -> if (Build.VERSION.SDK_INT >= 34) go(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, me))
+                "battery" -> go(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me)) || go(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                "auto" -> { Plan.p(c).edit().putBoolean("auto", true).apply(); (pages[Build.MANUFACTURER.lowercase()] ?: emptyList()).any { go(Intent().setComponent(ComponentName.unflattenFromString(it))) } || go(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me)) }
+            } } }
+        @JavascriptInterface fun save(name: String, data: String) { main.post { saving = data; try { create.launch(name) } catch (e: Exception) { js("onSaved(false)") } } }
+        @JavascriptInterface fun copy(t: String, secret: Boolean) { main.post { val d = ClipData.newPlainText("ProMyDay", t)
+            if (secret) d.description.extras = PersistableBundle().apply { putBoolean(if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE", true) }
+            getSystemService(ClipboardManager::class.java).setPrimaryClip(d) } }
+        @JavascriptInterface fun secure(on: Boolean) { main.post { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) } }
+        @JavascriptInterface fun bar(rgb: String) { Regex("(\\d+),(\\d+),(\\d+)").find(rgb)?.destructured?.let { (r, g, b) -> main.post { window.statusBarColor = Color.rgb(r.toInt(), g.toInt(), b.toInt()) } } }
+        @JavascriptInterface fun get(id: Int, url: String) { Thread { val t = try { val u = Uri.parse(url); require(u.scheme == "https" && u.host in setOf("api.data.gov.my", "raw.githubusercontent.com")); open(url).inputStream.use { it.readBytes().decodeToString() } } catch (e: Exception) { "" }
+            js("onGet($id,${JSONObject.quote(t)})") }.start() }
+
+        /* photo of a paper note -> lines of text, top to bottom. The model is inside the app: nothing is sent anywhere. */
+        @JavascriptInterface fun ocr(b64: String) { try { val b = Base64.decode(b64, Base64.DEFAULT); val im = InputImage.fromBitmap(BitmapFactory.decodeByteArray(b, 0, b.size), 0)
+            val r = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            r.process(im).addOnCompleteListener { t -> val out = JSONArray()
+                if (t.isSuccessful) { val l = t.result.textBlocks.flatMap { it.lines }.filter { it.boundingBox != null }.sortedBy { it.boundingBox!!.centerY() }; val rows = mutableListOf<MutableList<com.google.mlkit.vision.text.Text.Line>>()
+                    for (x in l) { val last = rows.lastOrNull(); if (last != null && x.boundingBox!!.centerY() - last.first().boundingBox!!.centerY() < last.first().boundingBox!!.height() * 0.6) last.add(x) else rows.add(mutableListOf(x)) }
+                    rows.forEach { r1 -> out.put(r1.sortedBy { it.boundingBox!!.left }.joinToString("   ") { it.text }) } }
+                r.close(); js("onOcr(${JSONObject.quote(out.toString())})") } } catch (e: Exception) { js("onOcr('[]')") } }
+
+        /* new version from the Releases page: checked, then Android's own install screen */
+        private fun open(u: String) = (URL(u).openConnection() as HttpURLConnection).apply { connectTimeout = 8000; readTimeout = 20000; useCaches = false }
+        private fun feed() = JSONObject(open(FEED + "version.json").inputStream.use { it.readBytes().decodeToString() })
+        @JavascriptInterface fun upd() = upd(false)
+        fun upd(quiet: Boolean) { Thread { val r = try { val j = feed(); if (j.getInt("code") > @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0).versionCode) "new" else "none" } catch (e: Exception) { "fail" }
+            if (r == "new" || !quiet) js("onUpd('$r','')") }.start() }
+        @JavascriptInterface fun updGo() { Thread { try { val j = feed(); val f = File(File(cacheDir, "update").apply { mkdirs() }, "ProMyDay.apk"); val con = open(FEED + j.getString("file")); val total = con.contentLengthLong; val md = MessageDigest.getInstance("SHA-256"); var got = 0L; var last = -10
+            con.inputStream.use { i -> f.outputStream().use { o -> val b = ByteArray(65536); while (true) { val r = i.read(b); if (r < 0) break; o.write(b, 0, r); md.update(b, 0, r); got += r; val p = if (total > 0) (got * 100 / total).toInt() else 0; if (p >= last + 10) { last = p; js("onUpd('p',$p)") } } } }
+            check(md.digest().joinToString("") { "%02x".format(it) } == j.getString("sha256"))
+            main.post { try { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(FileProvider.getUriForFile(c, "$packageName.files", f), "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } catch (e: Exception) { js("onUpd('fail','')") } }
+        } catch (e: Exception) { js("onUpd('fail','')") } }.start() }
+    }
+
+    companion object {
+        const val HOST = "appassets.androidplatform.net"
+        const val FEED = "https://github.com/alemmaxx/ProMyDay/releases/latest/download/"
+        /* some makers keep their own autostart switch */
+        private val coloros = listOf("com.coloros.safecenter/com.coloros.safecenter.startupapp.StartupAppListActivity", "com.coloros.safecenter/com.coloros.safecenter.permission.startup.StartupAppListActivity")
+        private val pages = mapOf("vivo" to listOf("com.vivo.permissionmanager/com.vivo.permissionmanager.activity.BgStartUpManagerActivity", "com.iqoo.secure/com.iqoo.secure.ui.phoneoptimize.BgStartUpManager"),
+            "xiaomi" to listOf("com.miui.securitycenter/com.miui.permcenter.autostart.AutoStartManagementActivity"), "redmi" to listOf("com.miui.securitycenter/com.miui.permcenter.autostart.AutoStartManagementActivity"),
+            "oppo" to coloros, "realme" to coloros, "oneplus" to coloros,
+            "huawei" to listOf("com.huawei.systemmanager/com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+            "honor" to listOf("com.hihonor.systemmanager/com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"))
+    }
+}

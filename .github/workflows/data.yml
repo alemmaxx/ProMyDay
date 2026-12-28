@@ -1,0 +1,22 @@
+name: Waktu solat
+
+# Once a month: fresh prayer times for the app, on the branch "data".
+on:
+  schedule: [{ cron: '23 18 2 * *' }]
+  workflow_dispatch: {}
+  push: { branches: [main], paths: ['tools/solat.py', '.github/workflows/data.yml'] }
+concurrency: { group: data, cancel-in-progress: false }
+permissions: { contents: write }
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u tools/solat.py d/solat 2>&1 | tee log.txt; exit ${PIPESTATUS[0]}
+      - name: Keep it on the branch "data"
+        if: always()
+        run: |
+          mkdir -p d; cp log.txt d/; [ "${{ job.status }}" = success ] || { mkdir -p f; cp log.txt f/; rm -rf d; mv f d; }
+          B=$([ "${{ job.status }}" = success ] && echo data || echo data-fail)
+          cd d && git init -q -b out && git config user.name ci && git config user.email ci@users.noreply.github.com && git add . && git commit -qm "Waktu solat" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:refs/heads/$B
