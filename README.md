@@ -84,3 +84,4 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - Tiada mesej selepas simpan atau padam. Padam terus hilang; hanya Padam tab dan padam profil anak perlu ditekan dua kali. `QT` = mesej yang disenyapkan.
 - Muka depan: 4 petak sebaris, muat satu skrin pada telefon 740 px ke atas.
 - Akan datang (`upc`): cuti umum ikut negeri, tarikh Islam, cuti sekolah, tarikh penting sendiri (tahunan atau ingat awal 7 hari ke atas), barang luput. 2 acara; 3 jika yang ketiga dalam 14 hari atau rapat dengan yang kedua.
+- Pilih banyak: `SM`, `selR` (baris setiap halaman), `selUI`, `smdel`. Untuk urusan, bil, beli, belanja, Cari Barang dan Tarikh Luput. Belanja daripada bil yang dipadam mengembalikan bil itu sebagai belum bayar.
