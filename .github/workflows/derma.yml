@@ -1,0 +1,22 @@
+name: Bil derma
+# Run by hand, once: makes a donation bill at ToyyibPay whose payer details are already filled in, so the giver only enters an amount.
+# Needs the repository secret TOYYIB_KEY. The key is never printed; a bill code is public.
+on: { workflow_dispatch: {} }
+permissions: {}
+jobs:
+  bil:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { KEY: '${{ secrets.TOYYIB_KEY }}' }
+        run: |
+          [ -n "$KEY" ] || { echo "::error::Secret TOYYIB_KEY belum ada"; exit 1; }
+          make() { # label, endpoint, extra...
+            local label=$1 ep=$2; shift 2
+            local a=(--data-urlencode "userSecretKey=$KEY" -d categoryCode=cnxn9wmc --data-urlencode "billName=Derma ProMyDay" --data-urlencode "billDescription=Derma ikhlas untuk ProMyDay" -d billPriceSetting=0 -d billAmount=0
+              --data-urlencode "billReturnUrl=https://procentralizeapp.web.app/iklan/promyday/" -d billCallbackUrl= -d billExternalReferenceNo=PROMYDAY -d billSplitPayment=0 -d billSplitPaymentArgs= -d billPaymentChannel=0 -d billChargeToCustomer=0 -d enableDuitNowQR=1 -d chargeDuitNowQR=1)
+            echo "$label: $(curl -sS -m 40 "https://toyyibpay.com/index.php/api/$ep" "${a[@]}" "$@" | tr -d '\n' | cut -c1-200)"
+          }
+          P=(--data-urlencode "billTo=Penderma ProMyDay" --data-urlencode "billEmail=alemmaxx1989@gmail.com" -d billPhone=01133406203)
+          make "A banyak-bayaran, maklumat siap" createBillMultiPayment -d billPayorInfo=1 "${P[@]}"
+          make "B banyak-bayaran, tanpa maklumat" createBillMultiPayment -d billPayorInfo=0 -d billTo= -d billEmail= -d billPhone=
+          make "C biasa, tanpa maklumat" createBill -d billPayorInfo=0 -d billTo= -d billEmail= -d billPhone=
