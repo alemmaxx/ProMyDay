@@ -8,6 +8,8 @@ Status: **contoh (prototaip)**. Semua kod dalam `index.html`, tiada langkah buil
 
 - Skrin utama ialah pilihan tab sahaja, tiada kalendar atau jadual.
 - Jadual diedit dalam pop-up setiap tab, dan tidak wajib.
+- Bahagian atas ialah langit kampung yang bertukar ikut waktu: pagi, siang, senja, malam.
+- Bar bawah: Solat, Alarm, Tambah, Beli, Simpanan.
 - Teks dalam app pendek dan guna BM yang biasa dipakai di Malaysia.
 - Simpanan perlu password utama setiap kali satu simpanan dibuka.
 
@@ -20,7 +22,10 @@ Status: **contoh (prototaip)**. Semua kod dalam `index.html`, tiada langkah buil
 | Anak | Profil setiap anak (Belum sekolah / Sekolah): Sekolah atau Jagaan, Kesihatan, Yuran, Barang, Aktiviti, Info |
 | Kerja | Tugasan, Mesyuarat, Tuntutan, Cuti, Dokumen, Info |
 | Lain-lain | Jemputan, Mak Ayah, Komuniti, Pinjam, Cuti dan Jalan, Raya |
-| Lain | Solat, Bil, Beli Barang, Belanja, Alarm, Simpanan, Tab baru |
+| Belanja | Kategori, bajet, rekod setiap bulan |
+| Bil | Tanda bayar terus masuk Belanja, boleh dibatalkan |
+| Beli | Tanda barang, "Selesai beli", isi jumlah resit, terus masuk Belanja |
+| Lain | Solat, Alarm, Simpanan, Tab baru |
 
 Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis bunyi.
 
@@ -31,7 +36,6 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - [ ] Simpanan (PBKDF2 + AES-GCM) belum disemak pakar keselamatan. Jangan simpan kata laluan sebenar lagi.
 - [ ] Cap jari, sekat screenshot dan backup bersulit.
 - [ ] Pilihan "Suami / Isteri" semasa mula guna.
-- [ ] Bil, Beli Barang dan Belanja belum dinaik taraf.
 - [ ] BM | EN.
 - [ ] Semak nama ProMyDay di Play Store, App Store dan MyIPO.
 
