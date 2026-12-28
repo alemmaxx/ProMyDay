@@ -97,3 +97,5 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - Insurans (`insurans`): `S.ins`. Tarikh perbaharui masuk peringatan, Akan Datang (`exs()`). Bayaran bulanan boleh jadi bil (`bl`). Kad perubatan dipapar dalam Kecemasan ikut orang.
 - Kongsi (`kongsi`): `shI()` senaraikan semua info, `shE/shD` bina dan baca link (deflate + base64url selepas #), `RV` menapis setiap medan yang diterima. Page link: ProCentralizeApp `kongsi/promyday/`, `wellknown/assetlinks.json` (cap jari sijil APK). Simpanan (password) tak dikongsi.
 - QR kongsi: `web/qr.js` (qrcode-generator, MIT), dimuat bila perlu sahaja.
+- Kitaran haid (`kitaran`, `S.kt`): di tab Saya untuk wanita, di tab Isteri untuk lelaki berkahwin (`kOK`, `xT`). Kaedah kalendar; anggaran sahaja.
+- Nak Makan Apa (`makan`, `FD`, `S.mk`) dan Idea Keluar Berdua (`dating`, `DT`): senarai dalam app, carian dibuka dalam app peta telefon (`Native.map`).

@@ -256,6 +256,10 @@ class MainActivity : FragmentActivity() {
         @JavascriptInterface fun songStop() { main.post { hush() } }
         @JavascriptInterface fun inbox(): String { val t = inbox; inbox = ""; return t }
         @JavascriptInterface fun share(t: String) { main.post { try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null)) } catch (e: Exception) { Log.e("pmday", "share", e) } } }
+        /* find places nearby in the phone's own map app (free, nothing is fetched by this app) */
+        @JavascriptInterface fun map(q: String, la: String, lo: String, z: Int) { main.post { val t = Uri.encode(q.take(80)); val here = la.toDoubleOrNull() != null && lo.toDoubleOrNull() != null
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:${if (here) "$la,$lo" else "0,0"}?z=${z.coerceIn(8, 18)}&q=$t"))) }
+            catch (e: Exception) { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/$t" + if (here) "/@$la,$lo,${z}z" else ""))) } catch (e: Exception) { Log.e("pmday", "map", e) } } } }
         @JavascriptInterface fun compassCan() = compass.can()
         @JavascriptInterface fun compassOn(la: Double, lo: Double) { main.post { compass.start(la.toFloat(), lo.toFloat()) } }
         @JavascriptInterface fun compassOff() { main.post { compass.stop() } }
