@@ -32,7 +32,6 @@ import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -134,12 +133,23 @@ class MainActivity : FragmentActivity() {
     private var tried = 0L
     private fun phoneLock() = getSystemService(KeyguardManager::class.java).isDeviceSecure
     private fun lockOn() = Plan.p(this).getBoolean("lock", false) && phoneLock()
-    private fun cover(): View { val d = resources.displayMetrics.density
-        shade = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.rgb(15, 92, 184)); isClickable = true; visibility = View.GONE
-            addView(TextView(context).apply { text = "ProMyDay"; textSize = 30f; setTextColor(Color.WHITE); gravity = Gravity.CENTER })
-            addView(Button(context).apply { text = Clock.say(context, "Buka", "Unlock"); textSize = 18f; isAllCaps = false; setOnClickListener { unlock() } }, LinearLayout.LayoutParams((200 * d).toInt(), (56 * d).toInt()).apply { topMargin = (28 * d).toInt() }) }
+    private lateinit var art: android.widget.ImageView
+    private var night: Boolean? = null
+    private var barColor = Color.rgb(15, 92, 184)
+    private fun cover(): View { val d = resources.displayMetrics.density; fun px(n: Int) = (n * d).toInt()
+        fun line(t: String, size: Float, bold: Boolean) = TextView(this).apply { text = t; textSize = size; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setShadowLayer(6 * d, 0f, d, 0x55000000); typeface = android.graphics.Typeface.create("sans-serif-medium", if (bold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL) }
+        art = android.widget.ImageView(this).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+        shade = FrameLayout(this).apply { isClickable = true; visibility = View.GONE; setBackgroundColor(Color.rgb(15, 92, 184)); addView(art, -1, -1)
+            addView(LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+                addView(line("ProMyDay", 36f, true)); addView(line(Clock.say(context, "Urusan keluarga dalam satu app", "Family matters in one app"), 16f, false)) }, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { topMargin = px(44) })
+            addView(TextView(context).apply { text = Clock.say(context, "Buka", "Unlock"); textSize = 19f; setTextColor(Color.rgb(22, 24, 29)); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD); isClickable = true; isFocusable = true; elevation = 6 * d
+                background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33000000), android.graphics.drawable.GradientDrawable().apply { setColor(Color.rgb(255, 211, 77)); cornerRadius = 30 * d }, null); setOnClickListener { unlock() } },
+                FrameLayout.LayoutParams(px(220), px(60), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = px(56) }) }
         return shade }
-    private fun hide(on: Boolean) { locked = on; shade.visibility = if (on) View.VISIBLE else View.GONE
+    private fun paint() { val n = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) !in 7..18
+        if (n != night) { night = n; art.setImageResource(if (n) R.drawable.lock_night else R.drawable.lock_day) } }
+    private fun tint() { window.statusBarColor = if (!locked) barColor else if (night == true) Color.rgb(10, 17, 53) else Color.rgb(39, 126, 212) }
+    private fun hide(on: Boolean) { locked = on; if (on) paint(); tint(); shade.visibility = if (on) View.VISIBLE else View.GONE
         w.importantForAccessibility = if (on) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
         if (on) (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(w.windowToken, 0) else w.requestFocus()
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!Plan.p(this).getBoolean("lock", false)) }
@@ -232,7 +242,7 @@ class MainActivity : FragmentActivity() {
             if (secret) d.description.extras = PersistableBundle().apply { putBoolean(if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE", true) }
             getSystemService(ClipboardManager::class.java).setPrimaryClip(d) } }
         @JavascriptInterface fun secure(on: Boolean) { main.post { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) } }
-        @JavascriptInterface fun bar(rgb: String) { Regex("(\\d+),(\\d+),(\\d+)").find(rgb)?.destructured?.let { (r, g, b) -> main.post { window.statusBarColor = Color.rgb(r.toInt(), g.toInt(), b.toInt()) } } }
+        @JavascriptInterface fun bar(rgb: String) { Regex("(\\d+),(\\d+),(\\d+)").find(rgb)?.destructured?.let { (r, g, b) -> main.post { barColor = Color.rgb(r.toInt(), g.toInt(), b.toInt()); tint() } } }
         @JavascriptInterface fun get(id: Int, url: String) { Thread { val t = try { val u = Uri.parse(url); require(u.scheme == "https" && u.host in setOf("api.data.gov.my", "raw.githubusercontent.com", "aviationweather.gov")); open(url).inputStream.use { it.readBytes().decodeToString() } } catch (e: Exception) { "" }
             js("onGet($id,${JSONObject.quote(t)})") }.start() }
 

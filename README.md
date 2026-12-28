@@ -87,3 +87,7 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - Baki (`kira`): gaji `S.gj` tolak belanja bulan ini (termasuk bil dah bayar) tolak bil belum bayar. `S.gh` = sorok di muka depan.
 - Reset bulanan: `S.rd` = hari mula bulan kira (0 = kalendar biasa), `S.rk` = bulan kira terakhir direset. Belanja, bil, baki dan Laporan ikut `pk()`. Urusan tanpa jadual kembali belum siap (`autoRe`).
 - Kunci app: `Native.lockInit/lockSet`, ikut kunci telefon (BiometricPrompt, WEAK atau DEVICE_CREDENTIAL). Hidup sendiri selepas skrin mula. Minta semula selepas 1 minit di luar app (10 minit semasa memilih gambar atau fail). Simpanan kekal dengan password utama.
+- Pangkah dan Back telefon: `bk()` balik satu langkah (`nav`), bukan terus ke muka depan.
+- Hari Ini (`hari`): urusan hari ini, yang lewat dan bil belum bayar dalam satu senarai. Dibuka dari kiraan di muka depan.
+- Duit tambahan: `S.inc`, dikira dalam `gaji()` untuk bulan kira semasa. Kuantiti: `S.sh[].q`, `S.sp[].q` dan `u` (harga seunit), `a` ialah jumlah.
+- Skrin kunci: lukisan sendiri siang dan malam, dibina oleh `tools/kunci.py`.

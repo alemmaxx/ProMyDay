@@ -56,7 +56,7 @@ node .github/page.mjs bio2 2>&1 | tee -a $R; sleep 2; adb emu finger touch 1; sl
 # app lock: a fresh start asks for the phone's lock; the finger opens it, and after a minute away the PIN does too
 opened() { adb logcat -d -s pmday:I | grep -c "lock open"; }; on() { adb logcat -d -s pmday:I | grep -c "lock on"; }
 N0=$(on); O0=$(opened); adb shell input keyevent HOME; sleep 2; adb shell am kill $P; sleep 2; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; pic 10-lock; O1=$(opened)
-adb emu finger touch 1; sleep 1; adb emu finger remove; sleep 3; O2=$(opened); pic 11-open
+adb shell input keyevent BACK; sleep 3; pic 10-lock; tap "Buka"; sleep 3; adb emu finger touch 1; sleep 1; adb emu finger remove; sleep 3; O2=$(opened); pic 11-open
 adb shell input keyevent HOME; sleep 66; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; tap "Use PIN"; sleep 2; pic 12-pin; adb shell input text 1111; adb shell input keyevent ENTER; sleep 4; O3=$(opened); pic 13-open
 say "lock: on $N0 -> $(on), open $O0 $O1 $O2 $O3"; [ "$O0" = "$O1" ] && [ "$O2" -gt "$O1" ] && [ "$O3" -gt "$O2" ] && say "LOCK OK"
 adb shell locksettings clear --old 1111 >/dev/null
