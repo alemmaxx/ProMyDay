@@ -64,3 +64,9 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - Rutin ada dalam `RT`. Rutin harian ditanda `rt:1`, berbunyi tetapi tidak dikira sebagai urusan.
 - Urusan anak dalam kumpulan `sekolah` dengan ulangan `k` ikut hari sekolah sebenar (`scOn`), jadi berhenti masa cuti.
 - Kod ulangan: `d` hari, `k` Isnin-Jumaat, `w` minggu, `m` bulan, `q` 3 bulan, `h` 6 bulan, `y` tahun.
+
+## Lokasi dan profil (Dis 2026)
+- Skrin mula: Lelaki/Wanita, Berkahwin/Belum, Ada anak/Tiada. `S.pf={j,nk,an}`; `setPf` tambah/buang tab, `RL()` tapis senarai Rutin, `GS()` pilih cepat. Tab pasangan sentiasa id `isteri` (nama Isteri atau Suami). Tab yang ada urusan tak dibuang.
+- Lokasi: `NT.loc(ask)` -> `onLoc(st,lat,lon)`; kebenaran lokasi kasar sahaja, semasa app dibuka. Zon dan daerah dicari dalam telefon (`cari`, `web/daerah.json`), tiada data dihantar.
+- `web/daerah.json` dibina oleh `tools/daerah.py` daripada sempadan daerah DOSM (data terbuka, CC BY 4.0). Kawasan khas (Genting, Tioman, Muadzam, Temengor dll.) dalam `ZK` ialah bulatan anggaran.
+- Derma: `DERMA` = pautan bil ToyyibPay. Kosong = Sokong Kami tak keluar.

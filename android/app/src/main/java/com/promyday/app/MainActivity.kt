@@ -10,11 +10,15 @@ import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.location.Location
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import android.os.PersistableBundle
@@ -43,6 +47,7 @@ import javax.crypto.spec.GCMParameterSpec
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
+import androidx.core.location.LocationManagerCompat
 import androidx.webkit.WebViewAssetLoader
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -61,6 +66,7 @@ class MainActivity : FragmentActivity() {
     private var shot: Uri? = null
     private var saving: String? = null
 
+    private val askLoc = registerForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) Native().find() else js("onLoc('no',0,0)") }
     private val askNotif = registerForActivityResult(ActivityResultContracts.RequestPermission()) { back() }
     private val choose = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val u = r.data?.data ?: shot?.takeIf { r.resultCode == RESULT_OK && (File(cacheDir, "cam/note.jpg").length() > 0) }
@@ -128,6 +134,22 @@ class MainActivity : FragmentActivity() {
                 "battery" -> go(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me)) || go(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                 "auto" -> { Plan.p(c).edit().putBoolean("auto", true).apply(); (pages[Build.MANUFACTURER.lowercase()] ?: emptyList()).any { go(Intent().setComponent(ComponentName.unflattenFromString(it))) } || go(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me)) }
             } } }
+        /* rough position only (about 2 km), only while the app is open. The page finds the district itself: nothing is sent out */
+        @JavascriptInterface fun loc(ask: Boolean) { main.post { when {
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED -> find()
+            ask -> askLoc.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+            else -> js("onLoc('no',0,0)") } } }
+        @SuppressLint("MissingPermission") fun find() { val lm = getSystemService(LocationManager::class.java)
+            if (!LocationManagerCompat.isLocationEnabled(lm)) return js("onLoc('off',0,0)").let {}
+            val ps = listOf("fused", "network", "gps").filter { p -> (p != "gps" || Build.VERSION.SDK_INT >= 31) && try { p in lm.allProviders && lm.isProviderEnabled(p) } catch (e: Exception) { false } }
+            fun send(l: Location) { Log.i("pmday", "loc ok ${l.provider}"); js("onLoc('ok',${l.latitude},${l.longitude})") }
+            fun last(maxMs: Long) = ps.mapNotNull { try { lm.getLastKnownLocation(it) } catch (e: Exception) { null } }.filter { System.currentTimeMillis() - it.time < maxMs }.maxByOrNull { it.time }
+            last(20 * 60_000L)?.let { return send(it) }
+            var done = false; var left = ps.size; val stop = CancellationSignal()
+            fun end(l: Location?) { if (done) return; if (l != null) { done = true; stop.cancel(); send(l) } else if (--left <= 0) { done = true; last(24 * 3600_000L)?.let { send(it) } ?: js("onLoc('none',0,0)") } }
+            if (ps.isEmpty()) { left = 1; return end(null) }
+            for (p in ps) try { LocationManagerCompat.getCurrentLocation(lm, p, stop, { main.post(it) }) { end(it) } } catch (e: Exception) { Log.e("pmday", "loc $p", e); end(null) }
+            main.postDelayed({ if (!done) { left = 1; end(null); stop.cancel() } }, 20_000) }
         @JavascriptInterface fun pin() { main.post { android.appwidget.AppWidgetManager.getInstance(c).requestPinAppWidget(ComponentName(c, Widget::class.java), null, null) } }
         @JavascriptInterface fun takeDone() = Plan.takeDone(c)
 

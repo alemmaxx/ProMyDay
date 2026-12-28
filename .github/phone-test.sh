@@ -10,7 +10,8 @@ adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8
 node .github/page.mjs first 2>&1 | tee -a $R
 pic() { adb exec-out screencap -p > shots/$1.png; }
 pic 1-home
-node .github/page.mjs setup 2>&1 | tee -a $R; pic 2-routines
+( for i in $(seq 25); do adb emu geo fix 101.62 3.03 >/dev/null 2>&1; sleep 2; done ) &   # the phone is in Puchong
+adb shell settings put secure location_mode 3; node .github/page.mjs setup 2>&1 | tee -a $R; pic 2-routines
 node .github/page.mjs ocr 2>&1 | tee -a $R
 node .github/page.mjs home 2>&1 | tee -a $R; sleep 1; pic 3-home
 # a loud alarm two minutes ahead, app swiped away, phone locked
@@ -57,4 +58,4 @@ adb reboot; adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop s
 say "after restart: $(adb logcat -d -s pmday:I | grep -E 'boot|next2' | tail -2 | xargs)"
 adb shell dumpsys alarm | grep -q "$P" && adb logcat -d -s pmday:I | grep -qE "next2 [0-9]{13}" && say "RESTART OK"
 adb logcat -d -s pmday:* AndroidRuntime:E >> shots/log.txt
-cat $R; for k in "FIRST OK" "PRAYER OK" "OCR OK" "ALARM OK" "CLOSE OK" "REMINDER OK" "DONE OK" "BACKUP OK" "FINGER OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
+cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "CLOSE OK" "REMINDER OK" "DONE OK" "BACKUP OK" "FINGER OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
