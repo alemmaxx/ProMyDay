@@ -2,7 +2,16 @@
 
 Satu app untuk urusan harian: saya, isteri, anak, kerja dan lain-lain.
 
-Status: **contoh (prototaip)**. Semua kod dalam `index.html`, tiada langkah build. Buka terus dalam pelayar.
+Status: **APK ujian**. Semua skrin dalam `index.html` (web dan APK guna fail yang sama). Dalam pelayar ia bermula dengan data contoh, dalam APK ia kosong.
+
+## APK
+
+- `android/` ialah cangkerang Kotlin: alarm sebenar (`Alarms.kt`, `RingService.kt`), bacaan gambar nota dalam telefon (ML Kit), backup, dan kemas kini dalam app.
+- Skrin hantar senarai alarm setahun ke depan (`sync()` ke `Native.plan`). Telefon simpan dan bunyikan sendiri, tanpa buka app.
+- Setiap push ke `main` bina APK dan uji dalam telefon maya. Gambar ujian ada di branch `ci`.
+- Secret: `PM_KEYSTORE_B64` dan `PM_KS_PASS`. Tanpa secret, tiada APK di Releases.
+- Waktu solat rasmi e-Solat JAKIM: `tools/solat.py`, dikemas kini setiap bulan ke branch `data`.
+- Cuaca: MET Malaysia melalui data.gov.my (CC BY 4.0).
 
 ## Keputusan reka bentuk
 
@@ -34,13 +43,12 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 
 ## Belum siap
 
-- [ ] Waktu solat masih contoh. Perlu data rasmi JAKIM ikut zon.
-- [ ] Cuaca masih contoh (`WX`). Cadangan sumber: data.gov.my, belum diuji.
 - [ ] Cuti (`CU`, `CS`) setakat 31 Disember 2027. Kemas kini setiap tahun. Cuti negeri belum ada.
 - [ ] Backup ialah fail JSON biasa. Hanya Simpanan yang disulitkan.
-- [ ] Alarm berbunyi semasa halaman dibuka sahaja. Perlu APK Android.
+- [ ] Uji alarm pada telefon sebenar (Xiaomi, Oppo, Vivo, Samsung).
+- [ ] Semak syarat guna e-Solat sebelum dijual.
 - [ ] Simpanan (PBKDF2 + AES-GCM) belum disemak pakar keselamatan. Jangan simpan kata laluan sebenar lagi.
-- [ ] Cap jari, sekat screenshot dan backup bersulit.
+- [ ] Cap jari dan backup bersulit.
 - [ ] Pilihan "Suami / Isteri" semasa mula guna.
 - [ ] Semak nama ProMyDay di Play Store, App Store dan MyIPO.
 
