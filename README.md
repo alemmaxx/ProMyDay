@@ -8,7 +8,8 @@ Status: **contoh (prototaip)**. Semua kod dalam `index.html`, tiada langkah buil
 
 - Skrin utama ialah pilihan tab sahaja, tiada kalendar atau jadual.
 - Jadual diedit dalam pop-up setiap tab, dan tidak wajib.
-- Bahagian atas ialah langit kampung yang bertukar ikut waktu: pagi, siang, senja, malam.
+- Bahagian atas ialah langit kampung. Warnanya berubah setiap minit ikut waktu solat (`KF`), dan ikut cuaca (hujan, mendung, cerah).
+- Jam bulat ialah matahari pada waktu siang dan bulan pada waktu malam. Titik pada bingkai ialah 5 waktu solat, titik merah ialah waktu seterusnya.
 - Bar bawah: Solat, Alarm, Tambah, Beli, Simpanan.
 - Teks dalam app pendek dan guna BM yang biasa dipakai di Malaysia.
 - Simpanan perlu password utama setiap kali satu simpanan dibuka.
@@ -32,6 +33,7 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 ## Belum siap
 
 - [ ] Waktu solat masih contoh. Perlu data rasmi JAKIM ikut zon.
+- [ ] Cuaca masih contoh (`WX`). Cadangan sumber: data.gov.my, belum diuji.
 - [ ] Alarm berbunyi semasa halaman dibuka sahaja. Perlu APK Android.
 - [ ] Simpanan (PBKDF2 + AES-GCM) belum disemak pakar keselamatan. Jangan simpan kata laluan sebenar lagi.
 - [ ] Cap jari, sekat screenshot dan backup bersulit.
