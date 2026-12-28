@@ -3,6 +3,7 @@ package com.promyday.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlarmManager
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.ClipData
 import android.content.ClipDescription
@@ -27,7 +28,14 @@ import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Base64
 import android.util.Log
+import android.os.SystemClock
+import android.view.Gravity
+import android.view.View
 import android.view.WindowManager
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -89,7 +97,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(s: Bundle?) { super.onCreate(s); inst = this
         if (0 != applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) WebView.setWebContentsDebuggingEnabled(true)
         val assets = WebViewAssetLoader.Builder().addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this)).build()
-        w = WebView(this); setContentView(w); w.setBackgroundColor(Color.TRANSPARENT)
+        w = WebView(this); setContentView(FrameLayout(this).apply { addView(w, -1, -1); addView(cover(), -1, -1) }); if (lockOn()) lock(); w.setBackgroundColor(Color.TRANSPARENT)
         w.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false; textZoom = 100; setSupportZoom(false) }
         w.addJavascriptInterface(Native(), "Native")
         w.webViewClient = object : WebViewClient() {
@@ -109,11 +117,41 @@ class MainActivity : FragmentActivity() {
                     i.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, shot).apply { clipData = ClipData.newRawUri("", shot) }.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION))) }
                 return try { choose.launch(i); true } catch (e: Exception) { pick = null; false } }
         }
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { w.evaluateJavascript("window.onBack&&onBack()") { if (it != "true") moveTaskToBack(true) } } })
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { if (locked) { moveTaskToBack(true); return }; w.evaluateJavascript("window.onBack&&onBack()") { if (it != "true") moveTaskToBack(true) } } })
         Clock.channels(this); w.loadUrl("https://$HOST/index.html")
         main.postDelayed({ Native().upd(true) }, 4000)
     }
-    override fun onResume() { super.onResume(); w.onResume(); back() }
+    override fun onStart() { super.onStart(); val away = SystemClock.elapsedRealtime() - left
+        if (left > 0 && lockOn() && away > (if (pick != null || saving != null) 600_000 else 60_000)) lock() }
+    override fun onStop() { super.onStop(); if (!locked) left = SystemClock.elapsedRealtime() }
+    override fun onResume() { super.onResume(); w.onResume(); back(); if (locked && SystemClock.elapsedRealtime() - tried > 1500) unlock() }
+
+    /* app lock: the phone's own lock (fingerprint, face, PIN, pattern or password). It covers the page, so nothing half-typed is lost */
+    private lateinit var shade: View
+    private var locked = false
+    private var asking = false
+    private var left = 0L
+    private var tried = 0L
+    private fun phoneLock() = getSystemService(KeyguardManager::class.java).isDeviceSecure
+    private fun lockOn() = Plan.p(this).getBoolean("lock", false) && phoneLock()
+    private fun cover(): View { val d = resources.displayMetrics.density
+        shade = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.rgb(15, 92, 184)); isClickable = true; visibility = View.GONE
+            addView(TextView(context).apply { text = "ProMyDay"; textSize = 30f; setTextColor(Color.WHITE); gravity = Gravity.CENTER })
+            addView(Button(context).apply { text = Clock.say(context, "Buka", "Unlock"); textSize = 18f; isAllCaps = false; setOnClickListener { unlock() } }, LinearLayout.LayoutParams((200 * d).toInt(), (56 * d).toInt()).apply { topMargin = (28 * d).toInt() }) }
+        return shade }
+    private fun hide(on: Boolean) { locked = on; shade.visibility = if (on) View.VISIBLE else View.GONE
+        w.importantForAccessibility = if (on) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        if (on) (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(w.windowToken, 0) else w.requestFocus()
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!Plan.p(this).getBoolean("lock", false)) }
+    private fun lock() { hide(true); tried = 0; Log.i("pmday", "lock on") }
+    private fun unlock() = phoneAsk { hide(false); left = 0; Log.i("pmday", "lock open") }
+    private fun phoneAsk(ok: () -> Unit) { if (asking) return; if (!phoneLock()) return ok(); asking = true
+        fun end() { asking = false; tried = SystemClock.elapsedRealtime() }
+        try { BiometricPrompt(this, { main.post(it) }, object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult) { end(); ok() }
+                override fun onAuthenticationError(n: Int, t: CharSequence) { end(); Log.i("pmday", "lock error $n"); if (n == BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL) ok() } })
+            .authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(Clock.say(this, "Buka ProMyDay", "Unlock ProMyDay")).setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL).build())
+        } catch (e: Exception) { Log.e("pmday", "lock", e); end() } }
     override fun onPause() { super.onPause(); w.onPause() }
     override fun onDestroy() { if (inst == this) inst = null; File(cacheDir, "cam").deleteRecursively(); w.destroy(); super.onDestroy() }
 
@@ -154,6 +192,12 @@ class MainActivity : FragmentActivity() {
             main.postDelayed({ if (!done) { left = 1; end(null); stop.cancel() } }, 20_000) }
         @JavascriptInterface fun pin() { main.post { android.appwidget.AppWidgetManager.getInstance(c).requestPinAppWidget(ComponentName(c, Widget::class.java), null, null) } }
         @JavascriptInterface fun takeDone() = Plan.takeDone(c)
+
+        /* the lock turns itself on after the first setup; turning it off asks for the phone's lock first */
+        @JavascriptInterface fun lockInit() { main.post { if (!Plan.p(c).contains("lock")) { Plan.p(c).edit().putBoolean("lock", true).apply(); hide(false) } } }
+        @JavascriptInterface fun lockHas() = Plan.p(c).getBoolean("lock", false)
+        @JavascriptInterface fun lockCan() = phoneLock()
+        @JavascriptInterface fun lockSet(on: Boolean) { main.post { phoneAsk { Plan.p(c).edit().putBoolean("lock", on).apply(); hide(false); js("onLock()") } } }
 
         /* automatic backup: already locked by the page. One copy inside the app (Android's own Google backup may keep it), one at the chosen place */
         @JavascriptInterface fun autoPick(name: String) { main.post { try { autoTo.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, name).addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)) } catch (e: Exception) { js("onPick(false)") } } }

@@ -37,7 +37,7 @@ Status: **APK ujian**. Semua skrin dalam `index.html` (web dan APK guna fail yan
 | Anak | Profil setiap anak (Belum sekolah / Sekolah): Sekolah atau Jagaan, Kesihatan, Yuran, Barang, Aktiviti, Info |
 | Kerja | Tugasan, Mesyuarat, Tuntutan, Cuti, Dokumen, Info |
 | Lain-lain | Jemputan, Mak Ayah, Komuniti, Pinjam, Cuti dan Jalan, Raya |
-| Belanja | Kategori, bajet, rekod setiap bulan |
+| Belanja | Kategori, rekod setiap bulan, gaji dan baki |
 | Bil | Tanda bayar terus masuk Belanja, boleh dibatalkan |
 | Beli | Tanda barang, "Selesai beli", isi jumlah resit, terus masuk Belanja |
 | Rutin | Alarm siap: Harian, Mingguan, Bulanan, Tahunan. Hidupkan sekali, ulang sendiri |
@@ -53,7 +53,6 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - [ ] Minta ustaz semak `KQ`, dan tanya KDN (LPPPQ) sama ada perlu perakuan.
 - [ ] Semak syarat guna e-Solat sebelum dijual.
 - [ ] Simpanan (PBKDF2 + AES-GCM) belum disemak pakar keselamatan. Jangan simpan kata laluan sebenar lagi.
-- [ ] Pilihan "Suami / Isteri" semasa mula guna.
 - [ ] Semak nama ProMyDay di Play Store, App Store dan MyIPO.
 
 ## Untuk yang menyambung kod
@@ -85,5 +84,6 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - Muka depan: 4 petak sebaris, muat satu skrin pada telefon 740 px ke atas.
 - Akan datang (`upc`): cuti umum ikut negeri, tarikh Islam, cuti sekolah, tarikh penting sendiri (tahunan atau ingat awal 7 hari ke atas), barang luput. 2 acara; 3 jika yang ketiga dalam 14 hari atau rapat dengan yang kedua.
 - Pilih banyak: `SM`, `selR` (baris setiap halaman), `selUI`, `smdel`. Untuk urusan, bil, beli, belanja, Cari Barang dan Tarikh Luput. Belanja daripada bil yang dipadam mengembalikan bil itu sebagai belum bayar.
-- Baki (`kira`): gaji `S.gj` tolak belanja bulan ini (termasuk bil dah bayar) tolak bil belum bayar. `S.gh` = sorok di muka depan. Bajet lama (`S.bud`) tidak dipakai lagi.
+- Baki (`kira`): gaji `S.gj` tolak belanja bulan ini (termasuk bil dah bayar) tolak bil belum bayar. `S.gh` = sorok di muka depan.
 - Reset bulanan: `S.rd` = hari mula bulan kira (0 = kalendar biasa), `S.rk` = bulan kira terakhir direset. Belanja, bil, baki dan Laporan ikut `pk()`. Urusan tanpa jadual kembali belum siap (`autoRe`).
+- Kunci app: `Native.lockInit/lockSet`, ikut kunci telefon (BiometricPrompt, WEAK atau DEVICE_CREDENTIAL). Hidup sendiri selepas skrin mula. Minta semula selepas 1 minit di luar app (10 minit semasa memilih gambar atau fail). Simpanan kekal dengan password utama.

@@ -51,8 +51,14 @@ node .github/page.mjs change 2>&1 | tee -a $R; sleep 14; S2=$(adb shell md5sum "
 adb shell locksettings set-pin 1111 >/dev/null; adb shell am start -a android.settings.FINGERPRINT_ENROLL >/dev/null; sleep 4; adb shell input text 1111; adb shell input keyevent ENTER; sleep 3
 for i in 1 2 3 4; do pic 8-enrol$i; for t in "I agree" "More" "Next" "Start" "Continue"; do tap "$t" once; done; sleep 1; done
 for i in $(seq 12); do adb emu finger touch 1; sleep 1; adb emu finger remove; sleep 1; done; pic 8-enrol5; tap "Done"; sleep 1
-adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3; node .github/page.mjs bio 2>&1 | tee -a $R; sleep 2; pic 9-finger; adb emu finger touch 1; sleep 1; adb emu finger remove; sleep 3
+adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; adb emu finger touch 1; sleep 1; adb emu finger remove; sleep 2; node .github/page.mjs bio 2>&1 | tee -a $R; sleep 2; pic 9-finger; adb emu finger touch 1; sleep 1; adb emu finger remove; sleep 3
 node .github/page.mjs bio2 2>&1 | tee -a $R; sleep 2; adb emu finger touch 1; sleep 1; adb emu finger remove; sleep 4; node .github/page.mjs bio3 2>&1 | tee -a $R
+# app lock: a fresh start asks for the phone's lock; the finger opens it, and after a minute away the PIN does too
+opened() { adb logcat -d -s pmday:I | grep -c "lock open"; }; on() { adb logcat -d -s pmday:I | grep -c "lock on"; }
+N0=$(on); O0=$(opened); adb shell input keyevent HOME; sleep 2; adb shell am kill $P; sleep 2; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; pic 10-lock; O1=$(opened)
+adb emu finger touch 1; sleep 1; adb emu finger remove; sleep 3; O2=$(opened); pic 11-open
+adb shell input keyevent HOME; sleep 66; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; tap "Use PIN"; sleep 2; pic 12-pin; adb shell input text 1111; adb shell input keyevent ENTER; sleep 4; O3=$(opened); pic 13-open
+say "lock: on $N0 -> $(on), open $O0 $O1 $O2 $O3"; [ "$O0" = "$O1" ] && [ "$O2" -gt "$O1" ] && [ "$O3" -gt "$O2" ] && say "LOCK OK"
 adb shell locksettings clear --old 1111 >/dev/null
 # restart: the next alarm must be set again without opening the app
 adb logcat -d -s pmday:* AndroidRuntime:E > shots/log.txt
@@ -60,4 +66,4 @@ adb reboot; adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop s
 say "after restart: $(adb logcat -d -s pmday:I | grep -E 'boot|next2' | tail -2 | xargs)"
 adb shell dumpsys alarm | grep -q "$P" && adb logcat -d -s pmday:I | grep -qE "next2 [0-9]{13}" && say "RESTART OK"
 adb logcat -d -s pmday:* AndroidRuntime:E >> shots/log.txt
-cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "FINGER OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
+cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
