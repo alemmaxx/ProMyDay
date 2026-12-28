@@ -26,6 +26,7 @@ Status: **contoh (prototaip)**. Semua kod dalam `index.html`, tiada langkah buil
 | Belanja | Kategori, bajet, rekod setiap bulan |
 | Bil | Tanda bayar terus masuk Belanja, boleh dibatalkan |
 | Beli | Tanda barang, "Selesai beli", isi jumlah resit, terus masuk Belanja |
+| Rutin | Alarm siap: Harian, Mingguan, Bulanan, Tahunan. Hidupkan sekali, ulang sendiri |
 | Lain | Solat, Alarm, Simpanan, Tab baru |
 
 Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis bunyi.
@@ -38,11 +39,12 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - [ ] Simpanan (PBKDF2 + AES-GCM) belum disemak pakar keselamatan. Jangan simpan kata laluan sebenar lagi.
 - [ ] Cap jari, sekat screenshot dan backup bersulit.
 - [ ] Pilihan "Suami / Isteri" semasa mula guna.
-- [ ] BM | EN.
 - [ ] Semak nama ProMyDay di Play Store, App Store dan MyIPO.
 
 ## Untuk yang menyambung kod
 
 - Data disimpan dalam `localStorage`, kunci `proharian1` (nama lama, jangan tukar tanpa pindahkan data).
 - Kumpulan dan pilihan siap ada dalam `G` dan `AK`: `[nama, ulang, ingat awal (hari)]`.
+- Bahasa: tulis teks dalam BM. Terjemahan EN ada dalam `EN` (ayat tetap) dan `PT` (corak), ditukar semasa dipaparkan.
+- Rutin ada dalam `RT`. Rutin harian ditanda `rt:1`, berbunyi tetapi tidak dikira sebagai urusan.
 - Kod ulangan: `d` hari, `k` Isnin-Jumaat, `w` minggu, `m` bulan, `q` 3 bulan, `h` 6 bulan, `y` tahun.
