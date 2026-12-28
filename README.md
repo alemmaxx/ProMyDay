@@ -11,6 +11,8 @@ Status: **APK ujian**. Semua skrin dalam `index.html` (web dan APK guna fail yan
 - Setiap push ke `main` bina APK dan uji dalam telefon maya. Gambar ujian ada di branch `ci`.
 - Secret: `PM_KEYSTORE_B64` dan `PM_KS_PASS`. Tanpa secret, tiada APK di Releases.
 - Waktu solat rasmi e-Solat JAKIM: `tools/solat.py`, dikemas kini setiap bulan ke branch `data`.
+- Tarikh Hijrah: kalendar JAKIM (`HM`, dan `solat/hijri.json`). Tarikh penting ada dalam `IS`.
+- Kata hari ini: `KQ` ialah intipati ayat Al-Quran dalam ayat sendiri (bukan terjemahan rasmi), `KS` ialah kata semangat biasa. Tiada kitab lain.
 - Cuaca: MET Malaysia melalui data.gov.my (CC BY 4.0).
 
 ## Keputusan reka bentuk
@@ -46,6 +48,7 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - [ ] Cuti (`CU`, `CS`) setakat 31 Disember 2027. Kemas kini setiap tahun. Cuti negeri belum ada.
 - [ ] Backup ialah fail JSON biasa. Hanya Simpanan yang disulitkan.
 - [ ] Uji alarm pada telefon sebenar (Xiaomi, Oppo, Vivo, Samsung).
+- [ ] Minta ustaz semak `KQ`, dan tanya KDN (LPPPQ) sama ada perlu perakuan.
 - [ ] Semak syarat guna e-Solat sebelum dijual.
 - [ ] Simpanan (PBKDF2 + AES-GCM) belum disemak pakar keselamatan. Jangan simpan kata laluan sebenar lagi.
 - [ ] Cap jari dan backup bersulit.

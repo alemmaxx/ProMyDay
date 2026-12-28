@@ -70,8 +70,8 @@ object Clock {
         m.createNotificationChannel(NotificationChannel("note", say(c, "Peringatan", "Reminders"), NotificationManager.IMPORTANCE_HIGH).apply {
             setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).build()); enableVibration(true) }) }
     fun note(c: Context, id: Int, title: String, text: String) { channels(c)
-        try { c.getSystemService(NotificationManager::class.java).notify(id, Notification.Builder(c, "note").setSmallIcon(R.drawable.ic_note).setColor(0xFF1769C4.toInt()).setContentTitle(title).setContentText(text)
-            .setContentIntent(open(c)).setAutoCancel(true).setShowWhen(true).build()) } catch (e: SecurityException) {} }
+        try { c.getSystemService(NotificationManager::class.java).notify(id, Notification.Builder(c, "note").setSmallIcon(R.drawable.ic_note).setColor(0xFF1769C4.toInt()).setContentTitle(title.substringBefore('\n')).setContentText(title.substringAfter('\n', text))
+            .setStyle(Notification.BigTextStyle().bigText(title.substringAfter('\n', text))).setContentIntent(open(c)).setAutoCancel(true).setShowWhen(true).build()) } catch (e: SecurityException) {} }
     fun ring(c: Context, title: String, at: Long) { channels(c)
         val i = Intent(c, RingService::class.java).putExtra("t", title).putExtra("at", at)
         try { c.startForegroundService(i) } catch (e: Exception) { Log.e("pmday", "ring", e); note(c, (at / 1000).toInt(), title, hhmm(at)) } }
