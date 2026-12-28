@@ -27,7 +27,8 @@ Status: **contoh (prototaip)**. Semua kod dalam `index.html`, tiada langkah buil
 | Bil | Tanda bayar terus masuk Belanja, boleh dibatalkan |
 | Beli | Tanda barang, "Selesai beli", isi jumlah resit, terus masuk Belanja |
 | Rutin | Alarm siap: Harian, Mingguan, Bulanan, Tahunan. Hidupkan sekali, ulang sendiri |
-| Lain | Solat, Alarm, Simpanan, Tab baru |
+| Lagi | Simpanan, Kecemasan, Kalendar Cuti, Tarikh Luput, Laporan, Backup, Cuaca, Rutin, Solat |
+| Lain | Alarm, Tab baru |
 
 Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis bunyi.
 
@@ -35,6 +36,8 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 
 - [ ] Waktu solat masih contoh. Perlu data rasmi JAKIM ikut zon.
 - [ ] Cuaca masih contoh (`WX`). Cadangan sumber: data.gov.my, belum diuji.
+- [ ] Cuti (`CU`, `CS`) setakat 31 Disember 2027. Kemas kini setiap tahun. Cuti negeri belum ada.
+- [ ] Backup ialah fail JSON biasa. Hanya Simpanan yang disulitkan.
 - [ ] Alarm berbunyi semasa halaman dibuka sahaja. Perlu APK Android.
 - [ ] Simpanan (PBKDF2 + AES-GCM) belum disemak pakar keselamatan. Jangan simpan kata laluan sebenar lagi.
 - [ ] Cap jari, sekat screenshot dan backup bersulit.
@@ -47,4 +50,5 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - Kumpulan dan pilihan siap ada dalam `G` dan `AK`: `[nama, ulang, ingat awal (hari)]`.
 - Bahasa: tulis teks dalam BM. Terjemahan EN ada dalam `EN` (ayat tetap) dan `PT` (corak), ditukar semasa dipaparkan.
 - Rutin ada dalam `RT`. Rutin harian ditanda `rt:1`, berbunyi tetapi tidak dikira sebagai urusan.
+- Urusan anak dalam kumpulan `sekolah` dengan ulangan `k` ikut hari sekolah sebenar (`scOn`), jadi berhenti masa cuti.
 - Kod ulangan: `d` hari, `k` Isnin-Jumaat, `w` minggu, `m` bulan, `q` 3 bulan, `h` 6 bulan, `y` tahun.
