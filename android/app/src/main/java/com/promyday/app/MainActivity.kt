@@ -69,11 +69,6 @@ class MainActivity : FragmentActivity() {
         val ok = u != null && try { contentResolver.openOutputStream(u, "wt")!!.use { it.write(saving!!.toByteArray()) }; true } catch (e: Exception) { false }
         saving = null; js("onSaved($ok)") }
 
-    private var qrBytes: ByteArray? = null
-    private val qrTo = registerForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { u ->
-        val ok = u != null && try { contentResolver.openOutputStream(u, "wt")!!.use { it.write(qrBytes!!) }; true } catch (e: Exception) { false }
-        qrBytes = null; js("onQr($ok)") }
-
     /* the place for the automatic backup is chosen once (phone folder, Google Drive...) and written again each time */
     private val autoTo = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> val u = r.data?.data
         val ok = r.resultCode == RESULT_OK && u != null && try { contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION); true } catch (e: Exception) { false }
@@ -164,12 +159,6 @@ class MainActivity : FragmentActivity() {
             ask(cp, { js("onBio(${JSONObject.quote(it.doFinal(e).decodeToString())})") }, { js("onBio('')") })
         } catch (e: Exception) { bioClear(); js("onBio('')") } }   // fingerprints on the phone were changed: the password is needed again
         @JavascriptInterface fun save(name: String, data: String) { main.post { saving = data; try { create.launch(name) } catch (e: Exception) { js("onSaved(false)") } } }
-        /* donation QR: into the gallery, so the e-wallet on the same phone can scan it. Android 8 and 9 have no permission-free way in, so the save screen is used */
-        @JavascriptInterface fun qr(b64: String) { val b = try { Base64.decode(b64, Base64.DEFAULT) } catch (e: Exception) { js("onQr(false)"); return }
-            if (Build.VERSION.SDK_INT < 29) { main.post { qrBytes = b; try { qrTo.launch("QR ProMyDay.png") } catch (e: Exception) { js("onQr(false)") } }; return }
-            Thread { val ok = try { val u = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, android.content.ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, "QR ProMyDay.png"); put(MediaStore.MediaColumns.MIME_TYPE, "image/png"); put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/ProMyDay") })!!
-                contentResolver.openOutputStream(u)!!.use { it.write(b) }; true } catch (e: Exception) { Log.e("pmday", "qr", e); false }; js("onQr($ok)") }.start() }
-        @JavascriptInterface fun tng(): Boolean { val i = packageManager.getLaunchIntentForPackage("my.com.tngdigital.ewallet") ?: return false; main.post { try { startActivity(i) } catch (e: Exception) {} }; return true }
         @JavascriptInterface fun copy(t: String, secret: Boolean) { main.post { val d = ClipData.newPlainText("ProMyDay", t)
             if (secret) d.description.extras = PersistableBundle().apply { putBoolean(if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE", true) }
             getSystemService(ClipboardManager::class.java).setPrimaryClip(d) } }
