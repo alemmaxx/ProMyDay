@@ -31,13 +31,13 @@ def art(d):
     random.seed(7)
     sky=('#1f78d1','#7cc0ef','#ffe9bd') if d else ('#070d2b','#1b2a63','#4a4a8f')
     h1,h2,h3,g=('#8fc7a6','#4fa873','#3c945f','#63b86b') if d else ('#2c3a72','#1f4a5c','#1a4350','#23594f')
-    top='<circle cx="800" cy="640" r="190" fill="#fff" opacity=".12"/><circle cx="800" cy="640" r="142" fill="#fff" opacity=".18"/><circle cx="800" cy="640" r="98" fill="#ffd34d"/>' if d else ''.join(f'<circle cx="{random.randint(20,1060)}" cy="{random.randint(40,1000)}" r="{random.choice([2,3,3,5])}" fill="#fff" opacity="{random.choice([.4,.6,.9])}"/>' for _ in range(90))+'<circle cx="800" cy="640" r="170" fill="#fff" opacity=".06"/><path d="M836 548a98 98 0 1 0 60 128a80 80 0 0 1 -60 -128Z" fill="#ffe9a8"/>'
+    top='<circle cx="540" cy="880" r="190" fill="#fff" opacity=".12"/><circle cx="540" cy="880" r="142" fill="#fff" opacity=".18"/><circle cx="540" cy="880" r="98" fill="#ffd34d"/>' if d else ''.join(f'<circle cx="{random.randint(20,1060)}" cy="{random.randint(40,1000)}" r="{random.choice([2,3,3,5])}" fill="#fff" opacity="{random.choice([.4,.6,.9])}"/>' for _ in range(90))+'<circle cx="540" cy="880" r="170" fill="#fff" opacity=".06"/><path d="M576 788a98 98 0 1 0 60 128a80 80 0 0 1 -60 -128Z" fill="#ffe9a8"/>'
     cl=lambda x,y,s,o:f'<path transform="translate({x} {y}) scale({s})" d="M0 0a46 46 0 0 1 8-91a72 72 0 0 1 136-18a58 58 0 0 1 84 40a36 36 0 0 1 2 69Z" fill="#fff" opacity="{o}"/>'
     o=(.92,.75,.6) if d else (.1,.08,.07)
     fl=''.join(f'<circle cx="{x}" cy="{y}" r="9" fill="{c}"/><circle cx="{x}" cy="{y}" r="4" fill="#fff"/>' for x,y,c in[(random.randint(20,1060),random.randint(1700,2600),random.choice(['#ffd34d','#ff94b8','#fff','#ff8a3c'])) for _ in range(46)] if abs(x-540)>150+(y-1640)*.22)
     lamp='' if d else '<ellipse cx="318" cy="1398" rx="330" ry="90" fill="#ffd77a" opacity=".10"/>'
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 220 1080 2400" width="1080" height="2400"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{sky[0]}"/><stop offset=".62" stop-color="{sky[1]}"/><stop offset="1" stop-color="{sky[2]}"/></linearGradient><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{g}"/><stop offset="1" stop-color="{h3}"/></linearGradient></defs>
-<rect width="1080" height="1400" fill="url(#s)"/>{top}{cl(90,720,1.15,o[0])}{cl(690,860,.8,o[1])}{cl(420,940,.62,o[2])}
+<rect width="1080" height="1400" fill="url(#s)"/>{top}{cl(70,950,.95,o[0])}{cl(700,860,.7,o[1])}{cl(590,985,.55,o[2])}
 <path d="M0 1230Q170 1040 360 1180Q560 1010 760 1160Q930 1070 1080 1190V1500H0Z" fill="{h1}"/><path d="M0 1330Q270 1190 560 1300Q820 1210 1080 1310V1560H0Z" fill="{h2}"/>
 {palm(70,1400,1.05,d)}{palm(604,1390,.86,d)}{palm(1040,1400,.95,d)}{mosque(d)}{house(d)}{lamp}
 <path d="M0 1388Q540 1320 1080 1388V2700H0Z" fill="url(#g)"/><path d="M286 1362Q330 1450 420 1560Q470 1640 430 1800Q380 2060 270 2700H860Q720 2060 640 1800Q600 1620 520 1520Q420 1430 366 1358Z" fill="{'#f3dcae' if d else '#6f6a78'}" opacity=".75"/>{fl}
