@@ -86,3 +86,4 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - Akan datang (`upc`): cuti umum ikut negeri, tarikh Islam, cuti sekolah, tarikh penting sendiri (tahunan atau ingat awal 7 hari ke atas), barang luput. 2 acara; 3 jika yang ketiga dalam 14 hari atau rapat dengan yang kedua.
 - Pilih banyak: `SM`, `selR` (baris setiap halaman), `selUI`, `smdel`. Untuk urusan, bil, beli, belanja, Cari Barang dan Tarikh Luput. Belanja daripada bil yang dipadam mengembalikan bil itu sebagai belum bayar.
 - Baki (`kira`): gaji `S.gj` tolak belanja bulan ini (termasuk bil dah bayar) tolak bil belum bayar. `S.gh` = sorok di muka depan. Bajet lama (`S.bud`) tidak dipakai lagi.
+- Reset bulanan: `S.rd` = hari mula bulan kira (0 = kalendar biasa), `S.rk` = bulan kira terakhir direset. Belanja, bil, baki dan Laporan ikut `pk()`. Urusan tanpa jadual kembali belum siap (`autoRe`).
