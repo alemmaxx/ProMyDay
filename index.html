@@ -498,6 +498,7 @@ const U=T.toUpperCase();o.w=orang().filter(([k,n])=>{const N=[n,S.em[k]?.n].filt
 if(o.w.length>1&&o.w.includes('saya')&&/\bBIN(?:TI)?\b/.test(U)){const a=(S.em.saya?.n||'').toUpperCase().split(/\s+/)[0];if(a&&!L.some(x=>x.toUpperCase().trim().startsWith(a)))o.w=o.w.filter(k=>k!='saya')}
 o.n=txt(/\b(?:plan|product|certificate|policy|rider|basic plan)(?: name| type)\b|\bnama (?:pelan|produk)\b|\bpelan\b(?=\s*:)/i);
 if(!o.n){const bad=/limit|balance|benefit|details|info|amount|:|berhad|bhd|\d{4}|annual|no\.|\(\d*\)|&|\bplans?\b|claims?|vitality|reward|contribution|certificate|status|\bpay\b|payment|services?|documents?|coverage|^prudential(?: bsn)?(?: takaful)?$|^(?:family )?(?:takaful|insurance)$/i,ok=x=>!bad.test(x)&&x.length<46&&ltr(x)>5,C=L.map(x=>x.replace(/\s*[>›»<|]+\s*$/,'').replace(/^[^\p{L}\p{N}]+/u,'').replace(/\s+(?:in ?force|active|aktif)$/i,'').trim()),c=C.find(x=>/\ba-life|\bpru\w+|\bmedi(?!cal protection)\w+|\b(?:care|shield|secure|protect|famil[iy]|plus)\b/i.test(x)&&ok(x))||C.find(x=>/takaful|insur|medical/i.test(x)&&ok(x));if(c)o.n=c}
+o.n=o.n.replace(/\bP[Il1|]{1,2}us\b/g,'Plus');
 if(!o.n&&o.k.length)o.nx=tr(IK[o.k[0]])+(o.w.length?' '+tr(oN(o.w[0])):'');
 {const i=L.findIndex(x=>/(?:contribution|premium|payment|caruman|bayaran)[^\d]*(?:due date|tarikh)/i.test(x));if(i>=0){const d=tek([L[i]]).d||(L[i+1]?tek([L[i+1]]).d:'');if(d)o.due=tr('Tarikh bayar')+': '+yr(d)}}
 if(!o.d&&!o.end&&!o.due){const F=L.map(x=>/start|mula|issue|birth|lahir/i.test(x)?'':tek([x]).d).filter(d=>d>today()&&d<plus(today(),1500));if(F.length==1)o.d=F[0]}
