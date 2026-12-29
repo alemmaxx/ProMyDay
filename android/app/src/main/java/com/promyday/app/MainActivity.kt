@@ -356,7 +356,7 @@ class MainActivity : FragmentActivity() {
         private fun sum(f: File) = MessageDigest.getInstance("SHA-256").let { md -> f.inputStream().use { i -> val b = ByteArray(65536); while (true) { val r = i.read(b); if (r < 0) break; md.update(b, 0, r) } }; md.digest().joinToString("") { "%02x".format(it) } }
         fun upd(quiet: Boolean) { Thread { var v = ""; val r = try { val j = feed(); v = "0.1." + j.getInt("code"); if (j.getInt("code") > @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0).versionCode) "new" else "none" } catch (e: Exception) { "fail" }
             if (r == "none") apk.delete()
-            if (r == "new" || !quiet) js("onUpd('$r','$v')") }.start() }
+            if (r == "new" || !quiet) js("onUpd('$r','$v')") else if (r == "fail") js("onUpd('qf','')") }.start() }
         /* a file that is already here and whole is not downloaded again (e.g. after "allow this source") */
         @JavascriptInterface fun updGo() { Thread { try { val j = feed(); val f = apk; val want = j.getString("sha256")
             if (!f.exists() || sum(f) != want) { val con = open(FEED + j.getString("file")); val total = con.contentLengthLong; var got = 0L; var last = 0
