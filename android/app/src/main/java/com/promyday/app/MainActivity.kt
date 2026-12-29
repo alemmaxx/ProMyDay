@@ -351,11 +351,18 @@ class MainActivity : FragmentActivity() {
         private fun open(u: String) = (URL(u).openConnection() as HttpURLConnection).apply { connectTimeout = 8000; readTimeout = 20000; useCaches = false }
         private fun feed() = JSONObject(open(FEED + "version.json").inputStream.use { it.readBytes().decodeToString() })
         @JavascriptInterface fun upd() = upd(false)
-        fun upd(quiet: Boolean) { Thread { val r = try { val j = feed(); if (j.getInt("code") > @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0).versionCode) "new" else "none" } catch (e: Exception) { "fail" }
-            if (r == "new" || !quiet) js("onUpd('$r','')") }.start() }
-        @JavascriptInterface fun updGo() { Thread { try { val j = feed(); val f = File(File(cacheDir, "update").apply { mkdirs() }, "ProMyDay.apk"); val con = open(FEED + j.getString("file")); val total = con.contentLengthLong; val md = MessageDigest.getInstance("SHA-256"); var got = 0L; var last = -10
-            con.inputStream.use { i -> f.outputStream().use { o -> val b = ByteArray(65536); while (true) { val r = i.read(b); if (r < 0) break; o.write(b, 0, r); md.update(b, 0, r); got += r; val p = if (total > 0) (got * 100 / total).toInt() else 0; if (p >= last + 10) { last = p; js("onUpd('p',$p)") } } } }
-            check(md.digest().joinToString("") { "%02x".format(it) } == j.getString("sha256"))
+        @JavascriptInterface fun updQ() = upd(true)
+        private val apk get() = File(File(cacheDir, "update").apply { mkdirs() }, "ProMyDay.apk")
+        private fun sum(f: File) = MessageDigest.getInstance("SHA-256").let { md -> f.inputStream().use { i -> val b = ByteArray(65536); while (true) { val r = i.read(b); if (r < 0) break; md.update(b, 0, r) } }; md.digest().joinToString("") { "%02x".format(it) } }
+        fun upd(quiet: Boolean) { Thread { var v = ""; val r = try { val j = feed(); v = "0.1." + j.getInt("code"); if (j.getInt("code") > @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0).versionCode) "new" else "none" } catch (e: Exception) { "fail" }
+            if (r == "none") apk.delete()
+            if (r == "new" || !quiet) js("onUpd('$r','$v')") }.start() }
+        /* a file that is already here and whole is not downloaded again (e.g. after "allow this source") */
+        @JavascriptInterface fun updGo() { Thread { try { val j = feed(); val f = apk; val want = j.getString("sha256")
+            if (!f.exists() || sum(f) != want) { val con = open(FEED + j.getString("file")); val total = con.contentLengthLong; var got = 0L; var last = 0
+                con.inputStream.use { i -> f.outputStream().use { o -> val b = ByteArray(65536); while (true) { val r = i.read(b); if (r < 0) break; o.write(b, 0, r); got += r; val p = if (total > 0) (got * 100 / total).toInt() else 0; if (p >= last + 2) { last = p; js("onUpd('p',$p)") } } } }
+                check(sum(f) == want) }
+            Log.i("pmday", "update file ready ${f.length()}"); js("onUpd('ok','')")
             main.post { try { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(FileProvider.getUriForFile(c, "$packageName.files", f), "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } catch (e: Exception) { js("onUpd('fail','')") } }
         } catch (e: Exception) { js("onUpd('fail','')") } }.start() }
     }

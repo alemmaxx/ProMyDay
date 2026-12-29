@@ -56,6 +56,8 @@ node .github/page.mjs pdf 2>&1 | tee -a $R
 node .github/page.mjs sirah 2>&1 | tee -a $R
 node .github/page.mjs rates 2>&1 | tee -a $R
 node .github/page.mjs id 2>&1 | tee -a $R
+# new version: ask, download, check, hand over to Android's install screen
+node .github/page.mjs update 2>&1 | tee -a $R; sleep 3; pic 6b-update; say "install screen: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | xargs)"; adb shell input keyevent BACK; sleep 1; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3
 # photo of a thing, and a scanned shopping list
 node .github/page.mjs lost 2>&1 | tee -a $R
 # automatic backup into a file that is chosen once
