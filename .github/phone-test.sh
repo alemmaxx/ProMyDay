@@ -52,6 +52,7 @@ node .github/page.mjs list 2>&1 | tee -a $R
 node .github/page.mjs polis 2>&1 | tee -a $R
 adb shell pm grant com.promyday.app android.permission.CAMERA
 node .github/page.mjs photo 2>&1 | tee -a $R
+node .github/page.mjs rates 2>&1 | tee -a $R
 node .github/page.mjs id 2>&1 | tee -a $R
 # photo of a thing, and a scanned shopping list
 node .github/page.mjs lost 2>&1 | tee -a $R

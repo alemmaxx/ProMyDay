@@ -125,7 +125,7 @@ class MainActivity : FragmentActivity() {
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean { val u = r.url
                 if (u.host == HOST) return false
                 if (u.scheme == "tel") try { startActivity(Intent(Intent.ACTION_DIAL, u)) } catch (e: Exception) {}
-                if (u.scheme == "https" && u.host in setOf("procentralizeapp.web.app", "toyyibpay.com")) try { startActivity(Intent(Intent.ACTION_VIEW, u)) } catch (e: Exception) {}   // donation: in the phone's own browser
+                if (u.scheme == "https" && u.host in setOf("procentralizeapp.web.app", "toyyibpay.com", "www.exchangerate-api.com")) try { startActivity(Intent(Intent.ACTION_VIEW, u)) } catch (e: Exception) {}   // donation: in the phone's own browser
                 return true }
         }
         w.webChromeClient = object : WebChromeClient() {
