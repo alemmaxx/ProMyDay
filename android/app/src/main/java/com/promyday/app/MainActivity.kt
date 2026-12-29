@@ -77,6 +77,8 @@ class MainActivity : FragmentActivity() {
     private var saving: String? = null
 
     private val askLoc = registerForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) Native().find() else js("onLoc('no',0,0)") }
+    private var pdf: android.graphics.pdf.PdfRenderer? = null
+    private val pdfQ = java.util.concurrent.Executors.newSingleThreadExecutor()
     /* camera: asked only when it is first used. Declining still leaves "from phone" working */
     private var camThen: ((Boolean) -> Unit)? = null
     private val askCam = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> camThen?.invoke(ok); camThen = null }
@@ -133,7 +135,7 @@ class MainActivity : FragmentActivity() {
             override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean { pick?.onReceiveValue(emptyArray()); pick = cb
                 val img = p.acceptTypes.any { it.startsWith("image") }
                 fun go(camOk: Boolean): Boolean {
-                val get = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(if (img) "image/*" else "*/*")
+                val get = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(if (img) "image/*" else if (p.acceptTypes.any { it == "application/pdf" }) "application/pdf" else "*/*")
                 val i = Intent.createChooser(get, null)
                 if (img && camOk) { val f = File(File(cacheDir, "cam").apply { mkdirs() }, "note.jpg"); f.delete(); shot = FileProvider.getUriForFile(this@MainActivity, "$packageName.files", f)
                     i.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, shot).apply { clipData = ClipData.newRawUri("", shot) }.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION))) }
@@ -142,6 +144,7 @@ class MainActivity : FragmentActivity() {
                 cam { if (!go(it)) cb.onReceiveValue(null) }; return true }
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { if (locked) { moveTaskToBack(true); return }; w.evaluateJavascript("window.onBack&&onBack()") { if (it != "true") moveTaskToBack(true) } } })
+        File(cacheDir, "share").deleteRecursively(); File(cacheDir, "view.pdf").delete()
         Clock.channels(this); w.loadUrl("https://$HOST/index.html")
         main.postDelayed({ Native().upd(true) }, 4000)
     }
@@ -318,6 +321,19 @@ class MainActivity : FragmentActivity() {
             js("onGet($id,${JSONObject.quote(t)})") }.start() }
 
         /* photo of a paper note -> lines of text, top to bottom. The model is inside the app: nothing is sent anywhere. */
+        /* PDF pages drawn by Android itself, one at a time. The file is removed as soon as it is open, so nothing stays behind */
+        @JavascriptInterface fun pdfOpen(id: Int, b64: String) { pdfQ.execute { shut(); val f = File(cacheDir, "view.pdf"); var fd: android.os.ParcelFileDescriptor? = null
+            val n = try { f.writeBytes(Base64.decode(b64, Base64.DEFAULT)); fd = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY); pdf = android.graphics.pdf.PdfRenderer(fd); pdf!!.pageCount }
+                catch (e: SecurityException) { try { fd?.close() } catch (x: Exception) {}; -2 } catch (e: Throwable) { Log.e("pmday", "pdf", e); try { fd?.close() } catch (x: Exception) {}; -1 }
+            f.delete(); js("onPdfN($id,$n)") } }
+        @JavascriptInterface fun pdfPage(id: Int, i: Int, width: Int) { pdfQ.execute { val u = try { pdf!!.openPage(i).use { p -> val wd = width.coerceIn(200, 1600); val h = (wd.toLong() * p.height / p.width).toInt().coerceIn(50, 5000)
+                val b = android.graphics.Bitmap.createBitmap(wd, h, android.graphics.Bitmap.Config.ARGB_8888); b.eraseColor(Color.WHITE); p.render(b, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                val o = java.io.ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, o); b.recycle(); "data:image/jpeg;base64," + Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP) } } catch (e: Throwable) { "" }
+            js("onPdfP($id,$i,'$u')") } }
+        @JavascriptInterface fun pdfShut() { pdfQ.execute { shut() } }
+        private fun shut() { try { pdf?.close() } catch (e: Exception) {}; pdf = null }
+        @JavascriptInterface fun pdfShare(name: String, b64: String) { pdfQ.execute { try { val d = File(cacheDir, "share").apply { deleteRecursively(); mkdirs() }; val f = File(d, name.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").trim().ifEmpty { "dokumen" }.take(40) + ".pdf"); f.writeBytes(Base64.decode(b64, Base64.DEFAULT))
+                val u = FileProvider.getUriForFile(c, "$packageName.files", f); main.post { try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri("", u) }, null).putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)))) } catch (e: Exception) { Log.e("pmday", "share", e) } } } catch (e: Exception) { Log.e("pmday", "share", e) } } }
         private fun bmp(b64: String) = Base64.decode(b64, Base64.DEFAULT).let { InputImage.fromBitmap(BitmapFactory.decodeByteArray(it, 0, it.size), 0) }
         private fun lines(im: InputImage, ok: (JSONArray) -> Unit) { val r = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
             r.process(im).addOnCompleteListener { t -> val out = JSONArray()
