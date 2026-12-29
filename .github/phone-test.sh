@@ -47,6 +47,9 @@ node .github/page.mjs done 2>&1 | tee -a $R
 adb emu sensor set acceleration 0:0:9.81; adb emu sensor set magnetic-field 37:15:-5; sleep 3; node .github/page.mjs qibla 2>&1 | tee -a $R; pic 5c-qibla
 # info shared by another phone: the link opens the app, which asks before saving
 adb shell "am start -W -a android.intent.action.VIEW -d 'https://procentralizeapp.web.app/kongsi/promyday/#1i45WylXSUahWylOyUlByKk0qLVIozcpMzAMKKhUAxYyAdBKQjo5WckotSiwGihsChZITy4FqYmNrY3UUopVKEEZ452TmZWbDdCsZGOsaGhoaAYFSbWwsAA' $P" >/dev/null; sleep 3; pic 5d-share; node .github/page.mjs share 2>&1 | tee -a $R
+# a phone note as a picture: dish name on top, round bullets, amounts, and a date that must go
+node .github/page.mjs list 2>&1 | tee -a $R
+node .github/page.mjs polis 2>&1 | tee -a $R
 # photo of a thing, and a scanned shopping list
 node .github/page.mjs lost 2>&1 | tee -a $R
 # automatic backup into a file that is chosen once
@@ -72,4 +75,4 @@ adb reboot; adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop s
 say "after restart: $(adb logcat -d -s pmday:I | grep -E 'boot|next2' | tail -2 | xargs)"
 adb shell dumpsys alarm | grep -q "$P" && adb logcat -d -s pmday:I | grep -qE "next2 [0-9]{13}" && say "RESTART OK"
 adb logcat -d -s pmday:* AndroidRuntime:E >> shots/log.txt
-cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
+cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "LIST OK" "POLIS OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}

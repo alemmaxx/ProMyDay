@@ -99,3 +99,4 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - QR kongsi: `web/qr.js` (qrcode-generator, MIT), dimuat bila perlu sahaja.
 - Kitaran haid (`kitaran`, `S.kt`): di tab Saya untuk wanita, di tab Isteri untuk lelaki berkahwin (`kOK`, `xT`). Kaedah kalendar; anggaran sahaja.
 - Nak Makan Apa (`makan`, `FD`, `S.mk`) dan Idea Keluar Berdua (`dating`, `DT`): senarai dalam app, carian dibuka dalam app peta telefon (`Native.map`).
+- Scan senarai: `scL` (tajuk masakan, simbol, tarikh, kuantiti), `shAdd`, `toMn`. Scan insurans: `insR` cari label dan nilai; scan kedua digabung. Screenshot: baris status telefon dibuang dalam `tek`.
