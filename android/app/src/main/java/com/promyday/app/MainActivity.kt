@@ -36,6 +36,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -76,6 +77,10 @@ class MainActivity : FragmentActivity() {
     private var saving: String? = null
 
     private val askLoc = registerForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) Native().find() else js("onLoc('no',0,0)") }
+    /* camera: asked only when it is first used. Declining still leaves "from phone" working */
+    private var camThen: ((Boolean) -> Unit)? = null
+    private val askCam = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> camThen?.invoke(ok); camThen = null }
+    private fun cam(f: (Boolean) -> Unit) { when { checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED -> f(true); camThen != null -> f(false); else -> { camThen = f; askCam.launch(Manifest.permission.CAMERA) } } }
     private val askNotif = registerForActivityResult(ActivityResultContracts.RequestPermission()) { back() }
     private val choose = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val u = r.data?.data ?: shot?.takeIf { r.resultCode == RESULT_OK && (File(cacheDir, "cam/note.jpg").length() > 0) }
@@ -124,13 +129,17 @@ class MainActivity : FragmentActivity() {
                 return true }
         }
         w.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(r: PermissionRequest) { main.post { if (r.origin.host == HOST && r.resources.contentEquals(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))) cam { if (it) r.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) else r.deny() } else r.deny() } }
             override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean { pick?.onReceiveValue(emptyArray()); pick = cb
                 val img = p.acceptTypes.any { it.startsWith("image") }
+                fun go(camOk: Boolean): Boolean {
                 val get = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(if (img) "image/*" else "*/*")
                 val i = Intent.createChooser(get, null)
-                if (img) { val f = File(File(cacheDir, "cam").apply { mkdirs() }, "note.jpg"); f.delete(); shot = FileProvider.getUriForFile(this@MainActivity, "$packageName.files", f)
+                if (img && camOk) { val f = File(File(cacheDir, "cam").apply { mkdirs() }, "note.jpg"); f.delete(); shot = FileProvider.getUriForFile(this@MainActivity, "$packageName.files", f)
                     i.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, shot).apply { clipData = ClipData.newRawUri("", shot) }.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION))) }
                 return try { choose.launch(i); true } catch (e: Exception) { pick = null; false } }
+                if (!img) return go(true)
+                cam { if (!go(it)) cb.onReceiveValue(null) }; return true }
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { if (locked) { moveTaskToBack(true); return }; w.evaluateJavascript("window.onBack&&onBack()") { if (it != "true") moveTaskToBack(true) } } })
         Clock.channels(this); w.loadUrl("https://$HOST/index.html")
