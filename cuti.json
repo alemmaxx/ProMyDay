@@ -1,0 +1,42 @@
+{
+ "cu": [
+  ["2027-01-01", "Tahun Baru", "Kecuali Johor, Kedah, Kelantan, Perlis, Terengganu"],
+  ["2027-02-06", "Tahun Baru Cina", ""],
+  ["2027-02-07", "Tahun Baru Cina, hari kedua", ""],
+  ["2027-02-08", "Cuti ganti", "Kebanyakan negeri"],
+  ["2027-03-10", "Hari Raya Aidilfitri", "Tarikh boleh berubah"],
+  ["2027-03-11", "Hari Raya Aidilfitri, hari kedua", "Tarikh boleh berubah"],
+  ["2027-05-01", "Hari Pekerja", ""],
+  ["2027-05-17", "Hari Raya Haji", "Tarikh boleh berubah"],
+  ["2027-05-20", "Hari Wesak", ""],
+  ["2027-06-06", "Awal Muharam", "Tarikh boleh berubah"],
+  ["2027-06-07", "Hari Keputeraan Agong", ""],
+  ["2027-06-08", "Cuti ganti", "Kebanyakan negeri"],
+  ["2027-08-15", "Maulidur Rasul", "Tarikh boleh berubah"],
+  ["2027-08-16", "Cuti ganti", "Kebanyakan negeri"],
+  ["2027-08-31", "Hari Kebangsaan", ""],
+  ["2027-09-16", "Hari Malaysia", ""],
+  ["2027-10-28", "Deepavali", "Kecuali Sarawak"],
+  ["2027-12-25", "Krismas", ""]
+ ],
+ "A": [
+  ["2026-12-28", "2027-01-03", "Cuti akhir tahun"],
+  ["2027-02-07", "2027-02-11", "Cuti Tahun Baru Cina"],
+  ["2027-03-05", "2027-03-14", "Cuti Penggal 1"],
+  ["2027-05-16", "2027-05-20", "Cuti Raya Haji dan Wesak"],
+  ["2027-05-21", "2027-06-05", "Cuti pertengahan tahun"],
+  ["2027-08-27", "2027-09-04", "Cuti Penggal 2"],
+  ["2027-10-27", "2027-10-28", "Cuti Deepavali"],
+  ["2027-12-03", "2027-12-31", "Cuti akhir tahun"]
+ ],
+ "B": [
+  ["2026-12-28", "2027-01-03", "Cuti akhir tahun"],
+  ["2027-02-05", "2027-02-12", "Cuti Tahun Baru Cina"],
+  ["2027-03-06", "2027-03-14", "Cuti Penggal 1"],
+  ["2027-05-17", "2027-05-21", "Cuti Raya Haji dan Wesak"],
+  ["2027-05-22", "2027-06-06", "Cuti pertengahan tahun"],
+  ["2027-08-28", "2027-09-05", "Cuti Penggal 2"],
+  ["2027-10-27", "2027-10-29", "Cuti Deepavali"],
+  ["2027-12-04", "2027-12-31", "Cuti akhir tahun"]
+ ]
+}

@@ -6,13 +6,16 @@ on:
   workflow_dispatch: {}
   push: { branches: [main], paths: ['tools/solat.py', '.github/workflows/data.yml'] }
 concurrency: { group: data, cancel-in-progress: false }
-permissions: { contents: write }
+permissions: { contents: write, actions: write }
 jobs:
   data:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Keep the monthly schedule alive (GitHub stops it after 60 quiet days)
+        run: gh api -X PUT repos/${{ github.repository }}/actions/workflows/data.yml/enable
+        env: { GH_TOKEN: '${{ github.token }}' }
       - run: python3 -u tools/solat.py d/solat 2>&1 | tee log.txt; exit ${PIPESTATUS[0]}
       - name: Keep it on the branch "data"
         if: always()
