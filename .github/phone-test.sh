@@ -56,6 +56,8 @@ node .github/page.mjs pdf 2>&1 | tee -a $R
 node .github/page.mjs sirah 2>&1 | tee -a $R
 node .github/page.mjs rates 2>&1 | tee -a $R
 node .github/page.mjs id 2>&1 | tee -a $R
+# exercise tab: the video opens outside the app (YouTube or a browser)
+node .github/page.mjs senam 2>&1 | tee -a $R; sleep 3; pic 6c-youtube; TOP=$(adb shell dumpsys activity activities | grep -m1 topResumedActivity | xargs); say "video opens in: $TOP"; echo "$TOP" | grep -q "$P" || say "VIDEO OK"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3
 # new version: ask, download, check, hand over to Android's install screen
 node .github/page.mjs update 2>&1 | tee -a $R; sleep 3; pic 6b-update; say "install screen: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | xargs)"; adb shell input keyevent BACK; sleep 1; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3
 # photo of a thing, and a scanned shopping list
@@ -83,4 +85,4 @@ adb reboot; adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop s
 say "after restart: $(adb logcat -d -s pmday:I | grep -E 'boot|next2' | tail -2 | xargs)"
 adb shell dumpsys alarm | grep -q "$P" && adb logcat -d -s pmday:I | grep -qE "next2 [0-9]{13}" && say "RESTART OK"
 adb logcat -d -s pmday:* AndroidRuntime:E >> shots/log.txt
-cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "LIST OK" "POLIS OK" "PHOTO OK" "SIRAH OK" "PDF OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
+cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "LIST OK" "POLIS OK" "PHOTO OK" "SIRAH OK" "SENAM OK" "PDF OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
