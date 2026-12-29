@@ -50,6 +50,7 @@ adb shell "am start -W -a android.intent.action.VIEW -d 'https://procentralizeap
 # a phone note as a picture: dish name on top, round bullets, amounts, and a date that must go
 node .github/page.mjs list 2>&1 | tee -a $R
 node .github/page.mjs polis 2>&1 | tee -a $R
+node .github/page.mjs id 2>&1 | tee -a $R
 # photo of a thing, and a scanned shopping list
 node .github/page.mjs lost 2>&1 | tee -a $R
 # automatic backup into a file that is chosen once
