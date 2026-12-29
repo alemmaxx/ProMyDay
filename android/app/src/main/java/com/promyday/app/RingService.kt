@@ -47,10 +47,12 @@ class RingService : Service() {
             .addAction(Notification.Action.Builder(null, Clock.say(this, "Tutup", "Close"), act("stop", 22)).build()).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(1, n)
         on = true; Log.i("pmday", "ringing $title")
-        if (wl == null) wl = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "pmday:ring").apply { acquire(6 * 60_000L) }
+        if (wl == null) wl = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "pmday:ring").apply { setReferenceCounted(false); acquire(6 * 60_000L) }
         if (mp == null) sound()
+        /* rings for 5 minutes, or until a long song has played once (at most 60 minutes) */
+        val lim = (try { mp?.duration ?: 0 } catch (e: Exception) { 0 }).toLong().coerceIn(5 * 60_000L, 60 * 60_000L); wl?.acquire(lim + 60_000L); Log.i("pmday", "ring for ${lim / 1000}")
         main.removeCallbacksAndMessages(null)
-        main.postDelayed({ Clock.note(this, (at / 1000).toInt(), title, Clock.say(this, "Terlepas pada ", "Missed at ") + Clock.hhmm(at), keys); done() }, 5 * 60_000L)
+        main.postDelayed({ Clock.note(this, (at / 1000).toInt(), title, Clock.say(this, "Terlepas pada ", "Missed at ") + Clock.hhmm(at), keys); done() }, lim)
         return START_NOT_STICKY
     }
     private fun sound() {

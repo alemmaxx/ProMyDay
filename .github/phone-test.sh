@@ -15,7 +15,7 @@ adb shell settings put secure location_mode 3; node .github/page.mjs setup 2>&1 
 node .github/page.mjs ocr 2>&1 | tee -a $R
 node .github/page.mjs home 2>&1 | tee -a $R; sleep 1; pic 3-home
 # a loud alarm two minutes ahead, app swiped away, phone locked
-adb push .github/lagu.wav /data/local/tmp/lagu.wav >/dev/null; adb shell "run-as $P sh -c 'mkdir -p files/songs; cat /data/local/tmp/lagu.wav > files/songs/all'"
+adb push .github/lagu.mp3 /data/local/tmp/lagu.mp3 >/dev/null; adb shell "run-as $P sh -c 'mkdir -p files/songs; cat /data/local/tmp/lagu.mp3 > files/songs/all'"
 node .github/page.mjs alarm 2>&1 | tee -a $R; sleep 2
 adb shell input keyevent HOME; sleep 1; adb shell input keyevent SLEEP; sleep 2; adb shell am kill $P
 say "process after kill: $(adb shell pidof $P | tr -d '\r')"
@@ -25,6 +25,8 @@ sleep 4; say "ringing after ${i}s: $(adb shell dumpsys activity services $P | gr
 pic 4-alarm; adb shell dumpsys audio | grep -iE "USAGE_ALARM.*started|state:started" | head -3 | tee -a $R
 [ -n "$(adb shell dumpsys activity services $P | grep 'ServiceRecord.*RingService')" ] && say "ALARM OK"
 adb logcat -d -s pmday:I | grep -q "song all" && say "SONG OK"
+# a 7-minute MP3: the alarm must be set to last as long as the song
+adb logcat -d -s pmday:I | grep -oE "ring for [0-9]+" | tail -1 | tee -a $R; adb logcat -d -s pmday:I | grep -qE "ring for 4[12][0-9]" && say "LONG OK"
 # close it with the button
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; B=$(adb shell cat /sdcard/u.xml | grep -oE 'text="Tutup"[^>]*bounds="[^"]*"' | grep -oE '[0-9]+' | tail -4 | xargs)
 set -- $B; [ -n "$4" ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 3
@@ -85,4 +87,4 @@ adb reboot; adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop s
 say "after restart: $(adb logcat -d -s pmday:I | grep -E 'boot|next2' | tail -2 | xargs)"
 adb shell dumpsys alarm | grep -q "$P" && adb logcat -d -s pmday:I | grep -qE "next2 [0-9]{13}" && say "RESTART OK"
 adb logcat -d -s pmday:* AndroidRuntime:E >> shots/log.txt
-cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "LIST OK" "POLIS OK" "PHOTO OK" "SIRAH OK" "SENAM OK" "PDF OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
+cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SONG OK" "LONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "LIST OK" "POLIS OK" "PHOTO OK" "SIRAH OK" "SENAM OK" "VIDEO OK" "PDF OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}

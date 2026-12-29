@@ -91,12 +91,12 @@ class MainActivity : FragmentActivity() {
     private var songKey = ""; private var play: android.media.MediaPlayer? = null
     private val songPick = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> val k = songKey; songKey = ""
         @Suppress("DEPRECATION") val u: Uri? = r.data?.data ?: r.data?.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
-        if (r.resultCode == RESULT_OK && u != null && k.isNotEmpty()) Thread { val tmp = File(cacheDir, "song.tmp"); val ok = try {
-                contentResolver.openInputStream(u)!!.use { i -> tmp.outputStream().use { o -> val b = ByteArray(65536); var n = 0L; while (true) { val c = i.read(b); if (c < 0) break; n += c; check(n < 40_000_000); o.write(b, 0, c) } } }
+        if (r.resultCode == RESULT_OK && u != null && k.isNotEmpty()) Thread { val tmp = File(cacheDir, "song.tmp"); var why = ""; js("onSongW()"); val ok = try {
+                contentResolver.openInputStream(u)!!.use { i -> tmp.outputStream().use { o -> val b = ByteArray(65536); var n = 0L; while (true) { val c = i.read(b); if (c < 0) break; n += c; if (n > 500_000_000 || (n and 0xFFFFF) < c && cacheDir.usableSpace < 100_000_000) { why = "besar"; error("no room") }; o.write(b, 0, c) } } }
                 android.media.MediaPlayer().apply { try { setDataSource(tmp.path); prepare(); check(duration != 0) } finally { release() } }
                 val n = (try { if (r.data?.data == null) android.media.RingtoneManager.getRingtone(this, u)?.getTitle(this) else contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } } catch (e: Exception) { null } ?: "Lagu").substringBeforeLast('.').take(60)
-                tmp.copyTo(Song.file(this, k), true); Plan.p(this).edit().putString("song_$k", n).commit(); true
-            } catch (e: Exception) { Log.e("pmday", "song", e); false }; tmp.delete(); js("onSong($ok)") }.start() }
+                Song.file(this, k).let { f -> f.delete(); if (!tmp.renameTo(f)) tmp.copyTo(f, true) }; Plan.p(this).edit().putString("song_$k", n).commit(); true
+            } catch (e: Exception) { Log.e("pmday", "song", e); false }; tmp.delete(); js("onSong($ok,'$why')") }.start() }
     private fun hush() { try { play?.stop() } catch (e: Exception) {}; play?.release(); play = null }
     private val create = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { u ->
         val ok = u != null && try { contentResolver.openOutputStream(u, "wt")!!.use { it.write(saving!!.toByteArray()) }; true } catch (e: Exception) { false }
@@ -262,7 +262,7 @@ class MainActivity : FragmentActivity() {
         @JavascriptInterface fun songMove(a: String, b: String) = Song.move(c, a, b)
         @JavascriptInterface fun songKeep(ids: String) = Song.keep(c, ids.split(",").toSet())
         @JavascriptInterface fun songGet(k: String, tone: Boolean) { main.post { hush(); songKey = k; try { songPick.launch(if (tone) Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_ALL).putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false).putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, false)
-            else Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*")) } catch (e: Exception) { songKey = ""; js("onSong(false)") } } }
+            else Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("audio/*", "application/ogg", "application/octet-stream"))) } catch (e: Exception) { songKey = ""; js("onSong(false)") } } }
         @JavascriptInterface fun songPlay(k: String) { main.post { hush(); val f = Song.pick(c, k); try { play = android.media.MediaPlayer().apply { setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
             if (f != null) setDataSource(f.path) else setDataSource(c, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)); setOnCompletionListener { hush(); js("onHush()") }; prepare(); start() } } catch (e: Exception) { hush(); js("onHush()") } } }
         @JavascriptInterface fun songStop() { main.post { hush() } }
