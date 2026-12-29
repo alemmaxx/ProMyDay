@@ -84,9 +84,11 @@ class MainActivity : FragmentActivity() {
     private val askCam = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> camThen?.invoke(ok); camThen = null }
     private fun cam(f: (Boolean) -> Unit) { when { checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED -> f(true); camThen != null -> f(false); else -> { camThen = f; askCam.launch(Manifest.permission.CAMERA) } } }
     private val askNotif = registerForActivityResult(ActivityResultContracts.RequestPermission()) { back() }
+    private var multi = false
     private val choose = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val u = r.data?.data ?: shot?.takeIf { r.resultCode == RESULT_OK && (File(cacheDir, "cam/note.jpg").length() > 0) }
-        pick?.onReceiveValue(if (r.resultCode == RESULT_OK && u != null) arrayOf(u) else emptyArray()); pick = null; shot = null }
+        val many = r.data?.clipData?.takeIf { multi && r.resultCode == RESULT_OK && it.itemCount > 0 }?.let { c -> (0 until c.itemCount).mapNotNull { c.getItemAt(it).uri }.toTypedArray() }
+        pick?.onReceiveValue(many?.takeIf { it.isNotEmpty() } ?: if (r.resultCode == RESULT_OK && u != null) arrayOf(u) else emptyArray()); pick = null; shot = null }
     /* alarm song: a phone tone or any sound file, copied into the app after a test that it can be played */
     private var songKey = ""; private var play: android.media.MediaPlayer? = null
     private val songPick = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> val k = songKey; songKey = ""
@@ -132,10 +134,10 @@ class MainActivity : FragmentActivity() {
         }
         w.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(r: PermissionRequest) { main.post { if (r.origin.host == HOST && r.resources.contentEquals(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))) cam { if (it) r.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) else r.deny() } else r.deny() } }
-            override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean { pick?.onReceiveValue(emptyArray()); pick = cb
+            override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean { pick?.onReceiveValue(emptyArray()); pick = cb; multi = p.mode == FileChooserParams.MODE_OPEN_MULTIPLE
                 val img = p.acceptTypes.any { it.startsWith("image") }
                 fun go(camOk: Boolean): Boolean {
-                val get = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(if (img) "image/*" else if (p.acceptTypes.any { it == "application/pdf" }) "application/pdf" else "*/*")
+                val get = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(if (img) "image/*" else if (p.acceptTypes.any { it == "application/pdf" }) "application/pdf" else "*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multi)
                 val i = Intent.createChooser(get, null)
                 if (img && camOk) { val f = File(File(cacheDir, "cam").apply { mkdirs() }, "note.jpg"); f.delete(); shot = FileProvider.getUriForFile(this@MainActivity, "$packageName.files", f)
                     i.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, shot).apply { clipData = ClipData.newRawUri("", shot) }.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION))) }
@@ -334,6 +336,16 @@ class MainActivity : FragmentActivity() {
         private fun shut() { try { pdf?.close() } catch (e: Exception) {}; pdf = null }
         @JavascriptInterface fun pdfShare(name: String, b64: String) { pdfQ.execute { try { val d = File(cacheDir, "share").apply { deleteRecursively(); mkdirs() }; val f = File(d, name.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").trim().ifEmpty { "dokumen" }.take(40) + ".pdf"); f.writeBytes(Base64.decode(b64, Base64.DEFAULT))
                 val u = FileProvider.getUriForFile(c, "$packageName.files", f); main.post { try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri("", u) }, null).putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)))) } catch (e: Exception) { Log.e("pmday", "share", e) } } } catch (e: Exception) { Log.e("pmday", "share", e) } } }
+        private fun clean(n: String) = n.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifEmpty { "Kenangan" }.take(50)
+        /* memories: a copy in the phone's own gallery (Pictures/ProMyDay/<album>), which stays when the app is removed */
+        @JavascriptInterface fun galCan() = Build.VERSION.SDK_INT >= 29
+        @JavascriptInterface fun gal(album: String, name: String, b64: String): Boolean { if (Build.VERSION.SDK_INT < 29) return false; var u: Uri? = null
+            return try { val v = android.content.ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, clean(name) + ".jpg"); put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg"); put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/ProMyDay/" + clean(album)); put(MediaStore.MediaColumns.IS_PENDING, 1) }
+                u = contentResolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v)!!; contentResolver.openOutputStream(u)!!.use { it.write(Base64.decode(b64, Base64.DEFAULT)) }
+                contentResolver.update(u, android.content.ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null); true
+            } catch (e: Exception) { Log.e("pmday", "gallery", e); u?.let { try { contentResolver.delete(it, null, null) } catch (e: Exception) {} }; false } }
+        @JavascriptInterface fun imgShare(name: String, b64: String) { pdfQ.execute { try { val d = File(cacheDir, "share").apply { deleteRecursively(); mkdirs() }; val f = File(d, clean(name) + ".jpg"); f.writeBytes(Base64.decode(b64, Base64.DEFAULT))
+                val u = FileProvider.getUriForFile(c, "$packageName.files", f); main.post { try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri("", u) }, null)) } catch (e: Exception) { Log.e("pmday", "share", e) } } } catch (e: Exception) { Log.e("pmday", "share", e) } } }
         private fun bmp(b64: String) = Base64.decode(b64, Base64.DEFAULT).let { InputImage.fromBitmap(BitmapFactory.decodeByteArray(it, 0, it.size), 0) }
         private fun lines(im: InputImage, ok: (JSONArray) -> Unit) { val r = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
             r.process(im).addOnCompleteListener { t -> val out = JSONArray()
