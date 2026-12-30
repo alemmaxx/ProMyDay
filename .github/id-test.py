@@ -31,6 +31,7 @@ with sync_playwright() as p:
             u = z.evaluate("async()=>{const x=__e('S.gb.at(-1)'),c=await __e('ph')('get',x.id);return [c.img.length,(c.img2||'').length]}"); say('stored', u[0] > 1000 and (u[1] > 1000) == (k == 2), u)
         left = z.evaluate("async()=>JSON.stringify(await __e('rq')(await __e('nu')('m/'+__e('ME.i'))))"); time.sleep(3)
         left = z.evaluate("async()=>JSON.stringify(await __e('rq')(await __e('nu')('m/'+__e('ME.i'))))"); say('nothing left on the server', left == 'null', left[:80])
+        print('month counter:', z.evaluate("async()=>{try{const g=async()=>__e('rq')(await __e('nu')('q/'+__e('qtM()'))),x=await g();await __e('qtF()');return [x,await g()].join(' -> ')+' KB'}catch(e){return 'not on yet (server rules) '+JSON.stringify(e)}}"), flush=True)
     finally:
         for g in (a, z): print('delete', g.evaluate("async()=>{try{await __e('rq')(await __e('nu')('m/'+__e('ME.i')),'DELETE');await __e('rq')(await __e('nu')('u/'+__e('ME.i')),'DELETE');return 'ok'}catch(e){return JSON.stringify(e)}}"), flush=True)
 say('page errors', not er, er[:3]); sys.exit(0 if ok else 1)

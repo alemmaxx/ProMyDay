@@ -7,9 +7,15 @@
         ".read": "auth != null",
         ".write": "auth != null && (!data.exists() || data.child('o').val() === auth.uid) && (!newData.exists() || newData.child('o').val() === auth.uid)",
         ".validate": "$id.matches(/^[A-HJ-NP-Z2-9]{8}$/) && newData.hasChildren(['o', 'k']) && (!data.exists() || newData.child('k').val() === data.child('k').val())",
-        "o": { ".validate": "newData.isString()" },
-        "k": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{87}$/)" },
-        "$x": { ".validate": false }
+        "o": {
+          ".validate": "newData.isString()"
+        },
+        "k": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{87}$/)"
+        },
+        "$x": {
+          ".validate": false
+        }
       }
     },
     "m": {
@@ -20,11 +26,24 @@
           "$n": {
             ".write": "auth != null && ((!newData.exists() && root.child('u').child($to).child('o').val() === auth.uid) || (root.child('u').child($from).child('o').val() === auth.uid && root.child('u').child($to).exists() && (!newData.exists() || !data.exists() || data.child('t').val() < now - 1209600000)))",
             ".validate": "$n.matches(/^[0-4]$/) && newData.hasChildren(['c', 't'])",
-            "c": { ".validate": "newData.isString() && newData.val().length < 50000" },
-            "t": { ".validate": "newData.val() === now" },
-            "$x": { ".validate": false }
+            "c": {
+              ".validate": "newData.isString() && newData.val().length < 50000"
+            },
+            "t": {
+              ".validate": "newData.val() === now"
+            },
+            "$x": {
+              ".validate": false
+            }
           }
         }
+      }
+    },
+    "q": {
+      "$m": {
+        ".read": "auth != null",
+        ".write": "auth != null && newData.exists()",
+        ".validate": "$m.matches(/^20[0-9]{4}$/) && newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 20000"
       }
     }
   }
