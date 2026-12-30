@@ -133,9 +133,15 @@ class MainActivity : FragmentActivity() {
     fun back() = js("onResume2&&onResume2()")
 
     @SuppressLint("SetJavaScriptEnabled")
+    /* album to a phone nearby over WiFi. The hotspot needs one permission, asked only when it is used */
+    private val wf by lazy { WifiShare(this) { js(it) } }
+    private val wfPerm = if (Build.VERSION.SDK_INT >= 33) arrayOf("android.permission.NEARBY_WIFI_DEVICES") else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    private val askWf = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { if (has(wfPerm[0])) wf.host(true) else js("onWf('err','perm')") }
+    private fun awake(on: Boolean) { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    private fun wfFile(id: String) = wf.get(id).let { b -> WebResourceResponse(if (id == "m") "application/json" else "image/jpeg", if (id == "m") "utf-8" else null, if (b == null) 504 else 200, if (b == null) "Lost" else "OK", mapOf("Cache-Control" to "no-store"), (b ?: ByteArray(0)).inputStream()) }
     /* info shared by another person: only handed to the screens, which check it and ask before anything is saved */
     private var inbox = ""
-    private fun take(i: Intent?) { val f = i?.data?.encodedFragment ?: return; if (i.action == Intent.ACTION_VIEW && f.length <= 20_001 && Regex("[01][A-Za-z0-9_-]{4,}").matches(f)) { inbox = f; Log.i("pmday", "inbox ${f.length}") } }
+    private fun take(i: Intent?) { val f = i?.data?.encodedFragment ?: return; if (i.action == Intent.ACTION_VIEW && f.length <= 20_001 && Regex("[012][A-Za-z0-9_-]{4,}").matches(f)) { inbox = f; Log.i("pmday", "inbox ${f.length}") } }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); take(intent); if (inbox.isNotEmpty()) js("onInbox&&onInbox()") }
     override fun onCreate(s: Bundle?) { super.onCreate(s); inst = this
         if (s == null && 0 == intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) take(intent)
@@ -145,7 +151,7 @@ class MainActivity : FragmentActivity() {
         w.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false; textZoom = 100; setSupportZoom(false) }
         w.addJavascriptInterface(Native(), "Native")
         w.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest) = if (r.url.host == HOST && r.url.path?.startsWith("/gal/") == true) galFile(r.url.path!!) else assets.shouldInterceptRequest(r.url)
+            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest) = if (r.url.host == HOST && r.url.path?.startsWith("/gal/") == true) galFile(r.url.path!!) else if (r.url.host == HOST && r.url.path?.startsWith("/wf/") == true) wfFile(r.url.lastPathSegment ?: "") else assets.shouldInterceptRequest(r.url)
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean { val u = r.url
                 if (u.host == HOST) return false
                 if (u.scheme == "tel") try { startActivity(Intent(Intent.ACTION_DIAL, u)) } catch (e: Exception) {}
@@ -242,7 +248,7 @@ class MainActivity : FragmentActivity() {
             val t = SystemClock.elapsedRealtime(); if (t - last < 60) return; last = t
             js("onKompas&&onKompas(${"%.1f".format(java.util.Locale.US, (Math.toDegrees(Math.atan2(x, y)) + decl + 720) % 360)},$acc,${ut.toInt()})") }
     }
-    override fun onDestroy() { if (inst == this) inst = null; File(cacheDir, "cam").deleteRecursively(); w.destroy(); super.onDestroy() }
+    override fun onDestroy() { if (inst == this) inst = null; wf.stop(); File(cacheDir, "cam").deleteRecursively(); w.destroy(); super.onDestroy() }
 
     /* what the screens may ask the phone to do; only our own page inside the app can reach it */
     inner class Native {
@@ -372,6 +378,10 @@ class MainActivity : FragmentActivity() {
             (if (Build.VERSION.SDK_INT >= 30) contentResolver.query(galUri, arrayOf("_id"), Bundle().apply { putString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION, sel); putStringArray(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arg); putString(android.content.ContentResolver.QUERY_ARG_SQL_SORT_ORDER, sort); putInt(android.content.ContentResolver.QUERY_ARG_LIMIT, n); putInt(android.content.ContentResolver.QUERY_ARG_OFFSET, from) }, null)
                 else contentResolver.query(galUri, arrayOf("_id"), sel, arg, "$sort LIMIT $n OFFSET $from"))?.use { q -> while (q.moveToNext()) a.put(q.getLong(0).toString()) } } catch (e: Exception) { Log.e("pmday", "photos", e) }; js("onGal($a,$key)") } }
         /* memories: a copy in the phone's own gallery (Pictures/ProMyDay/<album>), which stays when the app is removed */
+        @JavascriptInterface fun wfHost(direct: Boolean) { main.post { awake(true); if (!direct && wf.lan()) wf.host(false) else if (has(wfPerm[0])) wf.host(true) else askWf.launch(wfPerm) } }
+        @JavascriptInterface fun wfPut(r: Int, b64: String) = wf.put(r, b64)
+        @JavascriptInterface fun wfJoin(j: String) { main.post { awake(true); wf.join(j) } }
+        @JavascriptInterface fun wfStop() { main.post { awake(false); wf.stop() } }
         @JavascriptInterface fun galCan() = Build.VERSION.SDK_INT >= 29
         @JavascriptInterface fun gal(album: String, name: String, b64: String): Boolean { if (Build.VERSION.SDK_INT < 29) return false; var u: Uri? = null
             return try { val v = android.content.ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, clean(name) + ".jpg"); put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg"); put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/ProMyDay/" + clean(album)); put(MediaStore.MediaColumns.IS_PENDING, 1) }

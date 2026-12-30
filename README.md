@@ -96,6 +96,7 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - Lagu alarm: `Song` (Alarms.kt) simpan salinan lagu dalam `files/songs/<kunci>`: `all`, `solat` atau id urusan. Elemen ke-4 dalam `plan.n` ialah kunci lagu. Tak termasuk dalam backup.
 - Insurans (`insurans`): `S.ins`. Tarikh perbaharui masuk peringatan, Akan Datang (`exs()`). Bayaran bulanan boleh jadi bil (`bl`). Kad perubatan dipapar dalam Kecemasan ikut orang.
 - Kongsi (`kongsi`): `shI()` senaraikan semua info, `shE/shD` bina dan baca link (deflate + base64url selepas #), `RV` menapis setiap medan yang diterima. Page link: ProCentralizeApp `kongsi/promyday/`, `wellknown/assetlinks.json` (cap jari sijil APK). Simpanan (password) tak dikongsi.
+- Kongsi album (Kenangan) ke telefon dekat: `WifiShare.kt`, QR + WiFi terus, AES-GCM dengan kunci sekali guna, tanpa internet. Scan QR: `web/jsqr.js` (jsQR, Apache 2.0).
 - QR kongsi: `web/qr.js` (qrcode-generator, MIT), dimuat bila perlu sahaja.
 - Kitaran haid (`kitaran`, `S.kt`): di tab Saya untuk wanita, di tab Isteri untuk lelaki berkahwin (`kOK`, `xT`). Kaedah kalendar; anggaran sahaja.
 - Nak Makan Apa (`makan`, `FD`, `S.mk`) dan Idea Keluar Berdua (`dating`, `DT`): senarai dalam app, carian dibuka dalam app peta telefon (`Native.map`).
