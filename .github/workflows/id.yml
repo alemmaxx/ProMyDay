@@ -1,0 +1,19 @@
+name: Hantar guna ID
+
+# Two test phones send to each other through the real server.
+on:
+  workflow_dispatch: {}
+  push: { branches: [main], paths: ['index.html', '.github/id-test.py', '.github/workflows/id.yml'] }
+concurrency: { group: id, cancel-in-progress: false }
+permissions: { contents: write }
+jobs:
+  id:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright
+      - run: mkdir -p o; python3 -u .github/id-test.py 2>&1 | tee o/id.txt; exit ${PIPESTATUS[0]}
+      - name: Keep the result (branch "ci-id")
+        if: always()
+        run: cd o && git init -q -b out && git config user.name ci && git config user.email ci@users.noreply.github.com && git add . && git commit -qm "ID test" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:refs/heads/ci-id
