@@ -40,6 +40,7 @@ import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.biometric.BiometricManager
@@ -84,7 +85,26 @@ class MainActivity : FragmentActivity() {
     private val askCam = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> camThen?.invoke(ok); camThen = null }
     private fun cam(f: (Boolean) -> Unit) { when { checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED -> f(true); camThen != null -> f(false); else -> { camThen = f; askCam.launch(Manifest.permission.CAMERA) } } }
     private val askNotif = registerForActivityResult(ActivityResultContracts.RequestPermission()) { back() }
-    private var multi = false
+    private var multi = false; private var camOnly = false
+    /* the phone's own photos, for the picker inside the app */
+    private val galPerm = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
+    private fun has(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+    private fun galState() = if (has(galPerm)) "full" else if (Build.VERSION.SDK_INT >= 34 && has("android.permission.READ_MEDIA_VISUAL_USER_SELECTED")) "part" else ""
+    private var galT = 0L
+    private val askGal = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { val s = galState(); js("onGalOk('$s')")
+        /* Android no longer shows the question after two refusals: open the app's settings instead */
+        if (s.isEmpty() && SystemClock.elapsedRealtime() - galT < 400) try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (e: Exception) {} }
+    private val galUri: Uri get() = if (Build.VERSION.SDK_INT >= 29) MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL) else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+    private val galQ = java.util.concurrent.Executors.newFixedThreadPool(2)
+    private fun galFile(path: String): WebResourceResponse? { try { val full = path.startsWith("/gal/f/"); val u = android.content.ContentUris.withAppendedId(galUri, path.substringAfterLast('/').toLong())
+            val mime = contentResolver.getType(u) ?: ""
+            if (full && mime in setOf("image/jpeg", "image/png", "image/webp", "image/gif")) return WebResourceResponse(mime, null, contentResolver.openInputStream(u))
+            @Suppress("DEPRECATION") val b = if (!full) { if (Build.VERSION.SDK_INT >= 29) contentResolver.loadThumbnail(u, android.util.Size(300, 300), null) else MediaStore.Images.Thumbnails.getThumbnail(contentResolver, android.content.ContentUris.parseId(u), MediaStore.Images.Thumbnails.MINI_KIND, null) }
+                else if (Build.VERSION.SDK_INT >= 28) android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(contentResolver, u)) { d, i, _ -> d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE; val m = maxOf(i.size.width, i.size.height); if (m > 2560) d.setTargetSize(maxOf(1, i.size.width * 2560 / m), maxOf(1, i.size.height * 2560 / m)) }
+                else contentResolver.openInputStream(u).use { BitmapFactory.decodeStream(it) }
+            val o = java.io.ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.JPEG, if (full) 90 else 80, o); b.recycle()
+            return WebResourceResponse("image/jpeg", null, 200, "OK", mapOf("Cache-Control" to "max-age=600"), o.toByteArray().inputStream())
+        } catch (e: Exception) { return WebResourceResponse("text/plain", "utf-8", 404, "Not found", emptyMap(), ByteArray(0).inputStream()) } }
     private val choose = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val u = r.data?.data ?: shot?.takeIf { r.resultCode == RESULT_OK && (File(cacheDir, "cam/note.jpg").length() > 0) }
         val many = r.data?.clipData?.takeIf { multi && r.resultCode == RESULT_OK && it.itemCount > 0 }?.let { c -> (0 until c.itemCount).mapNotNull { c.getItemAt(it).uri }.toTypedArray() }
@@ -125,7 +145,7 @@ class MainActivity : FragmentActivity() {
         w.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false; textZoom = 100; setSupportZoom(false) }
         w.addJavascriptInterface(Native(), "Native")
         w.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest) = assets.shouldInterceptRequest(r.url)
+            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest) = if (r.url.host == HOST && r.url.path?.startsWith("/gal/") == true) galFile(r.url.path!!) else assets.shouldInterceptRequest(r.url)
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean { val u = r.url
                 if (u.host == HOST) return false
                 if (u.scheme == "tel") try { startActivity(Intent(Intent.ACTION_DIAL, u)) } catch (e: Exception) {}
@@ -136,7 +156,10 @@ class MainActivity : FragmentActivity() {
             override fun onPermissionRequest(r: PermissionRequest) { main.post { if (r.origin.host == HOST && r.resources.contentEquals(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))) cam { if (it) r.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) else r.deny() } else r.deny() } }
             override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean { pick?.onReceiveValue(emptyArray()); pick = cb; multi = p.mode == FileChooserParams.MODE_OPEN_MULTIPLE
                 val img = p.acceptTypes.any { it.startsWith("image") }
+                val only = camOnly; camOnly = false
                 fun go(camOk: Boolean): Boolean {
+                if (only) { if (!camOk) { pick = null; return false }; val f = File(File(cacheDir, "cam").apply { mkdirs() }, "note.jpg"); f.delete(); shot = FileProvider.getUriForFile(this@MainActivity, "$packageName.files", f)
+                    return try { choose.launch(Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, shot).apply { clipData = ClipData.newRawUri("", shot) }.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)); true } catch (e: Exception) { pick = null; false } }
                 val get = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(if (img) "image/*" else if (p.acceptTypes.any { it == "application/pdf" }) "application/pdf" else "*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multi)
                 val i = Intent.createChooser(get, null)
                 if (img && camOk) { val f = File(File(cacheDir, "cam").apply { mkdirs() }, "note.jpg"); f.delete(); shot = FileProvider.getUriForFile(this@MainActivity, "$packageName.files", f)
@@ -337,6 +360,17 @@ class MainActivity : FragmentActivity() {
         @JavascriptInterface fun pdfShare(name: String, b64: String) { pdfQ.execute { try { val d = File(cacheDir, "share").apply { deleteRecursively(); mkdirs() }; val f = File(d, name.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").trim().ifEmpty { "dokumen" }.take(40) + ".pdf"); f.writeBytes(Base64.decode(b64, Base64.DEFAULT))
                 val u = FileProvider.getUriForFile(c, "$packageName.files", f); main.post { try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri("", u) }, null).putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)))) } catch (e: Exception) { Log.e("pmday", "share", e) } } } catch (e: Exception) { Log.e("pmday", "share", e) } } }
         private fun clean(n: String) = n.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifEmpty { "Kenangan" }.take(50)
+        @JavascriptInterface fun camNext() { camOnly = true }
+        @JavascriptInterface fun galOk() = galState()
+        @JavascriptInterface fun galAsk() { main.post { galT = SystemClock.elapsedRealtime(); askGal.launch(if (Build.VERSION.SDK_INT >= 34) arrayOf(galPerm, "android.permission.READ_MEDIA_VISUAL_USER_SELECTED") else arrayOf(galPerm)) } }
+        /* folders: everything first, then each folder with its newest photo and how many it holds, newest folder first */
+        @JavascriptInterface fun galDirs() { galQ.execute { try { val m = LinkedHashMap<String, Array<Any>>(); var all = 0; var first = 0L
+            contentResolver.query(galUri, arrayOf("_id", "bucket_id", "bucket_display_name"), null, null, "date_added DESC, _id DESC")?.use { q -> while (q.moveToNext()) { if (all++ == 0) first = q.getLong(0); val k = q.getString(1) ?: continue; val e = m[k]; if (e == null) m[k] = arrayOf(q.getString(2) ?: "0", q.getLong(0), 1) else e[2] = (e[2] as Int) + 1 } }
+            val a = JSONArray().put(JSONObject().put("b", "").put("n", "").put("c", first).put("k", all)); m.forEach { (k, e) -> a.put(JSONObject().put("b", k).put("n", e[0]).put("c", e[1]).put("k", e[2])) }
+            js("onGalDirs($a)") } catch (e: Exception) { Log.e("pmday", "folders", e) } } }
+        @JavascriptInterface fun galPage(b: String, from: Int, n: Int, key: Int) { galQ.execute { val a = JSONArray(); try { val sel = if (b.isEmpty()) null else "bucket_id = ?"; val arg = if (b.isEmpty()) null else arrayOf(b); val sort = "date_added DESC, _id DESC"
+            (if (Build.VERSION.SDK_INT >= 30) contentResolver.query(galUri, arrayOf("_id"), Bundle().apply { putString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION, sel); putStringArray(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arg); putString(android.content.ContentResolver.QUERY_ARG_SQL_SORT_ORDER, sort); putInt(android.content.ContentResolver.QUERY_ARG_LIMIT, n); putInt(android.content.ContentResolver.QUERY_ARG_OFFSET, from) }, null)
+                else contentResolver.query(galUri, arrayOf("_id"), sel, arg, "$sort LIMIT $n OFFSET $from"))?.use { q -> while (q.moveToNext()) a.put(q.getLong(0).toString()) } } catch (e: Exception) { Log.e("pmday", "photos", e) }; js("onGal($a,$key)") } }
         /* memories: a copy in the phone's own gallery (Pictures/ProMyDay/<album>), which stays when the app is removed */
         @JavascriptInterface fun galCan() = Build.VERSION.SDK_INT >= 29
         @JavascriptInterface fun gal(album: String, name: String, b64: String): Boolean { if (Build.VERSION.SDK_INT < 29) return false; var u: Uri? = null

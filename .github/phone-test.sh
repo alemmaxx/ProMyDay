@@ -60,6 +60,10 @@ node .github/page.mjs rates 2>&1 | tee -a $R
 node .github/page.mjs id 2>&1 | tee -a $R
 # memories: three photos kept in the app, then copied to the gallery
 node .github/page.mjs kenang 2>&1 | tee -a $R; pic 6d-kenangan; G=$(adb shell 'ls /sdcard/Pictures/ProMyDay/Uji\ Kenangan' | tr -d '\r' | grep -c jpg); say "gallery files: $G"; [ "$G" = 3 ] && say "GALLERY OK"
+# the picker inside the app: folders on the phone, several photos at once, then one photo
+for i in 1 2 3; do adb push .github/roadtax.jpg /sdcard/DCIM/Camera/uji$i.jpg >/dev/null 2>&1 || adb push "$(ls .github/*.jpg .github/*.png 2>/dev/null | head -1)" /sdcard/DCIM/Camera/uji$i.jpg >/dev/null; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/DCIM/Camera/uji$i.jpg >/dev/null; done
+adb shell pm grant $P android.permission.READ_MEDIA_IMAGES 2>/dev/null || adb shell pm grant $P android.permission.READ_EXTERNAL_STORAGE; sleep 3
+node .github/page.mjs gal 2>&1 | tee -a $R; pic 6e-picker
 # exercise tab: the video opens outside the app (YouTube or a browser)
 node .github/page.mjs senam 2>&1 | tee -a $R; sleep 3; pic 6c-youtube; TOP=$(adb shell dumpsys activity activities | grep -m1 topResumedActivity | xargs); say "video opens in: $TOP"; echo "$TOP" | grep -q "$P" || say "VIDEO OK"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3
 # new version: ask, download, check, hand over to Android's install screen
@@ -89,4 +93,4 @@ adb reboot; adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop s
 say "after restart: $(adb logcat -d -s pmday:I | grep -E 'boot|next2' | tail -2 | xargs)"
 adb shell dumpsys alarm | grep -q "$P" && adb logcat -d -s pmday:I | grep -qE "next2 [0-9]{13}" && say "RESTART OK"
 adb logcat -d -s pmday:* AndroidRuntime:E >> shots/log.txt
-cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SONG OK" "LONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "LIST OK" "POLIS OK" "PHOTO OK" "SIRAH OK" "SENAM OK" "MEMORY OK" "GALLERY OK" "VIDEO OK" "PDF OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
+cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SONG OK" "LONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "LIST OK" "POLIS OK" "PHOTO OK" "SIRAH OK" "SENAM OK" "MEMORY OK" "GALLERY OK" "PICKER OK" "VIDEO OK" "PDF OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
