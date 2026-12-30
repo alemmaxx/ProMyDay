@@ -132,13 +132,13 @@ class MainActivity : FragmentActivity() {
     private fun js(s: String) = main.post { w.evaluateJavascript("window.$s", null) }
     fun back() = js("onResume2&&onResume2()")
 
-    @SuppressLint("SetJavaScriptEnabled")
     /* album to a phone nearby over WiFi. The hotspot needs one permission, asked only when it is used */
     private val wf by lazy { WifiShare(this) { js(it) } }
     private val wfPerm = if (Build.VERSION.SDK_INT >= 33) arrayOf("android.permission.NEARBY_WIFI_DEVICES") else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
     private val askWf = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { if (has(wfPerm[0])) wf.host(true) else js("onWf('err','perm')") }
     private fun awake(on: Boolean) { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     private fun wfFile(id: String) = wf.get(id).let { b -> WebResourceResponse(if (id == "m") "application/json" else "image/jpeg", if (id == "m") "utf-8" else null, if (b == null) 504 else 200, if (b == null) "Lost" else "OK", mapOf("Cache-Control" to "no-store"), (b ?: ByteArray(0)).inputStream()) }
+    @SuppressLint("SetJavaScriptEnabled")
     /* info shared by another person: only handed to the screens, which check it and ask before anything is saved */
     private var inbox = ""
     private fun take(i: Intent?) { val f = i?.data?.encodedFragment ?: return; if (i.action == Intent.ACTION_VIEW && f.length <= 20_001 && Regex("[012][A-Za-z0-9_-]{4,}").matches(f)) { inbox = f; Log.i("pmday", "inbox ${f.length}") } }
