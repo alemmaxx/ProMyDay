@@ -24,6 +24,7 @@ for i in $(seq 150); do adb shell dumpsys activity services $P | grep -q "RingSe
 sleep 4; say "ringing after ${i}s: $(adb shell dumpsys activity services $P | grep -c 'ServiceRecord.*RingService')  screen: $(adb shell dumpsys power | grep -oE 'mWakefulness=\w+')  on top: $(adb shell dumpsys activity activities | grep -m1 -oE 'topResumedActivity=.*AlarmActivity' | wc -l)"
 pic 4-alarm; adb shell dumpsys audio | grep -iE "USAGE_ALARM.*started|state:started" | head -3 | tee -a $R
 [ -n "$(adb shell dumpsys activity services $P | grep 'ServiceRecord.*RingService')" ] && say "ALARM OK"
+adb logcat -d -s pmday:I | grep -oE "alarm picture .*" | tail -1 | tee -a $R
 adb logcat -d -s pmday:I | grep -q "song all" && say "SONG OK"
 # a 7-minute MP3: the alarm must be set to last as long as the song
 adb logcat -d -s pmday:I | grep -oE "ring for [0-9]+" | tail -1 | tee -a $R; adb logcat -d -s pmday:I | grep -qE "ring for 4[12][0-9]" && say "LONG OK"
@@ -89,10 +90,14 @@ adb shell input keyevent BACK; sleep 3; pic 10-lock; tap "Buka"; sleep 3; adb em
 adb shell input keyevent HOME; sleep 66; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; tap "Use PIN"; sleep 2; pic 12-pin; adb shell input text 1111; adb shell input keyevent ENTER; sleep 4; O3=$(opened); pic 13-open
 say "lock: on $N0 -> $(on), open $O0 $O1 $O2 $O3"; [ "$O0" = "$O1" ] && [ "$O2" -gt "$O1" ] && [ "$O3" -gt "$O2" ] && say "LOCK OK"
 adb shell locksettings clear --old 1111 >/dev/null
+# the picture behind the alarm follows what the alarm is for: a medicine task before, a prayer time now
+node .github/page.mjs test; adb shell input keyevent HOME; adb shell input keyevent SLEEP; sleep 15; pic 7-alarm-maghrib
+adb logcat -d -s pmday:I | grep -oE "alarm picture .*" | xargs | tee -a $R; adb logcat -d -s pmday:I | grep -q "alarm picture sihat" && adb logcat -d -s pmday:I | grep -q "alarm picture maghrib" && say "SCENE OK"
+tap "Tutup"; sleep 2; adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; sleep 1
 # restart: the next alarm must be set again without opening the app
 adb logcat -d -s pmday:* AndroidRuntime:E > shots/log.txt
 adb reboot; adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 40
 say "after restart: $(adb logcat -d -s pmday:I | grep -E 'boot|next2' | tail -2 | xargs)"
 adb shell dumpsys alarm | grep -q "$P" && adb logcat -d -s pmday:I | grep -qE "next2 [0-9]{13}" && say "RESTART OK"
 adb logcat -d -s pmday:* AndroidRuntime:E >> shots/log.txt
-cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SONG OK" "LONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "LIST OK" "POLIS OK" "PHOTO OK" "SIRAH OK" "SENAM OK" "MEMORY OK" "GALLERY OK" "PICKER OK" "SAME OK" "WSEND OK" "WGET OK" "VIDEO OK" "PDF OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
+cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SCENE OK" "SONG OK" "LONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "LIST OK" "POLIS OK" "PHOTO OK" "SIRAH OK" "SENAM OK" "MEMORY OK" "GALLERY OK" "PICKER OK" "SAME OK" "WSEND OK" "WGET OK" "VIDEO OK" "PDF OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
