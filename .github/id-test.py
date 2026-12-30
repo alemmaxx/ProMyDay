@@ -31,6 +31,14 @@ with sync_playwright() as p:
             u = z.evaluate("async()=>{const x=__e('S.gb.at(-1)'),c=await __e('ph')('get',x.id);return [c.img.length,(c.img2||'').length]}"); say('stored', u[0] > 1000 and (u[1] > 1000) == (k == 2), u)
         left = z.evaluate("async()=>JSON.stringify(await __e('rq')(await __e('nu')('m/'+__e('ME.i'))))"); time.sleep(3)
         left = z.evaluate("async()=>JSON.stringify(await __e('rq')(await __e('nu')('m/'+__e('ME.i'))))"); say('nothing left on the server', left == 'null', left[:80])
+        # partner link: one stock and shopping list on both phones
+        a.evaluate("__e(\"S.stk=[{id:'s1',n:'Beras',q:3,u:'kg',m:1,c:'dapur'}];S.sh=[{id:5,t:'Roti',q:1}];save()\")"); z.evaluate("__e(\"S.stk=[{id:'s2',n:'Gula',q:1,u:'kg',m:0,c:'dapur'},{id:'s3',n:'beras',q:9,u:'kg',m:1,c:'dapur'}];S.sh=[];save()\")")
+        for g in (a, z): g.evaluate("__e('esO()')")
+        t = time.time(); a.evaluate("async i=>{await __e('paS')(i,'ask');__e('S').par={i,n:'Z',s:0};__e('save()')}", zi); z.wait_for_function("__e('S.par?.s')==2", timeout=40000); z.evaluate("async()=>{const i=__e('S.par.i');__e('paN()');await __e('paS')(i,'ok')}")
+        L = "__e(\"[S.stk.map(x=>x.n.toLowerCase()+x.q).sort()+'',S.sh.map(x=>x.t+x.q).sort()+'']+''\")"; want = lambda: a.evaluate(L) == z.evaluate(L)
+        a.wait_for_function("__e('S.stk.length')==2", timeout=40000); z.wait_for_function("__e('S.stk.length')==2&&__e('S.sh.length')==1", timeout=40000); time.sleep(6); say('linked', want(), f'{time.time() - t - 6:.1f}s', a.evaluate(L))
+        t = time.time(); z.evaluate("__e(\"S.stk.find(x=>x.n=='Gula').q=0;save()\")"); a.wait_for_function("__e(\"S.stk.find(x=>x.n=='Gula').q\")===0", timeout=40000); say('change shows on the other phone', True, f'{time.time() - t:.1f}s')
+        t = time.time(); a.evaluate("__e(\"S.sh=[];save()\")"); z.wait_for_function("__e('S.sh.length')==0", timeout=40000); time.sleep(4); say('removal too', want(), f'{time.time() - t - 4:.1f}s')
         print('month counter:', z.evaluate("async()=>{try{const g=async()=>__e('rq')(await __e('nu')('q/'+__e('qtM()'))),x=await g();await __e('qtF()');return [x,await g()].join(' -> ')+' KB'}catch(e){return 'not on yet (server rules) '+JSON.stringify(e)}}"), flush=True)
     finally:
         for g in (a, z): print('delete', g.evaluate("async()=>{try{await __e('rq')(await __e('nu')('m/'+__e('ME.i')),'DELETE');await __e('rq')(await __e('nu')('u/'+__e('ME.i')),'DELETE');return 'ok'}catch(e){return JSON.stringify(e)}}"), flush=True)

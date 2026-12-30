@@ -102,3 +102,4 @@ Setiap urusan boleh ada nota, tarikh, masa, ulangan, ingatan awal dan jenis buny
 - Nak Makan Apa (`makan`, `FD`, `S.mk`) dan Idea Keluar Berdua (`dating`, `DT`): senarai dalam app, carian dibuka dalam app peta telefon (`Native.map`).
 - Scan senarai: `scL` (tajuk masakan, simbol, tarikh, kuantiti), `shAdd`, `toMn`. Scan insurans: `insR` cari label dan nilai; scan kedua digabung. Screenshot: baris status telefon dibuang dalam `tek`.
 - Had bulanan hantar guna ID: setiap telefon tambah anggaran KB pada `q/<yyyymm>`; pada 9 GB gambar dan PDF berhenti sampai bulan depan (had percuma Google 10 GB). Perlu `firebase/rules.json` terkini.
+- Pasangan: `S.par` dan `pmd-sy`; Stok Rumah dan Beli Barang disegerakkan (hanya barang yang berubah, masa ubah terakhir menang) guna talian ID yang sama.
