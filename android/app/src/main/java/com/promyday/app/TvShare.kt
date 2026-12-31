@@ -162,7 +162,7 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
     /* ---- show on one Cast TV ---- */
     /* a WiFi without internet is not the phone's main network: without this the call to the TV would leave by mobile data */
     @Suppress("DEPRECATION") private fun wifi(a: InetAddress) = try { val m = c.getSystemService(android.net.ConnectivityManager::class.java)
-        m.allNetworks.firstOrNull { n -> m.getLinkProperties(n)?.let { l -> l.interfaceName?.matches(Regex("(wlan|swlan|eth).*")) == true && l.routes.any { x -> !x.isDefaultRoute && x.matches(a) } } == true } } catch (e: Exception) { null }
+        m.allNetworks.firstOrNull { n -> m.getNetworkCapabilities(n)?.let { q -> q.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) || q.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) } == true && m.getLinkProperties(n)?.let { l -> l.interfaceName?.matches(Regex("(wlan|swlan|eth).*")) == true && l.routes.any { x -> !x.isDefaultRoute && x.matches(a) } } == true } } catch (e: Exception) { null }
     fun cast(k: String) { main.post { if (tok.isEmpty()) return@post
         val d = devs[k] ?: Regex("((?:10|127|172|192)(?:\\.\\d{1,3}){3}):(\\d{2,5})").matchEntire(k)?.let { Dev(InetAddress.getByName(it.groupValues[1]), it.groupValues[2].toInt(), "TV") } ?: return@post say("err", "'cast'")
         cast?.quit(); cast = Cast(d.a, d.port, d.name, gen.get()).also { it.begin() } } }
@@ -181,7 +181,8 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
             while (p < b.size) { val h = v(); if (h and 7 == 0) v() else if (h and 7 == 2) { val n = v(); if (n < 0 || p + n > b.size) break; if (h shr 3 == 2) src = String(b, p, n); if (h shr 3 == 4) ns = String(b, p, n); if (h shr 3 == 6) t = String(b, p, n); p += n } else break }; return Triple(ns, t, src) }
         private fun fail(why: String) { if (over) return; over = true; ready = false; try { sk?.close() } catch (e: Exception) {}; io.shutdown(); note("tamat: $why"); main.post { if (cast === this) { cast = null; music(); if (g == gen.get()) say("err", "'$why'") } } }
         @SuppressLint("CustomX509TrustManager", "TrustAllX509TrustManager") private val any = object : X509TrustManager { override fun checkClientTrusted(x: Array<X509Certificate>, t: String) {}; override fun checkServerTrusted(x: Array<X509Certificate>, t: String) {}; override fun getAcceptedIssuers() = emptyArray<X509Certificate>() }
-        fun begin() { Thread { try { val raw = Socket(); wifi(a)?.bindSocket(raw); raw.connect(InetSocketAddress(a, port), 8000)
+        fun begin() { Thread { try { fun go(n: android.net.Network?) = Socket().also { q -> try { n?.bindSocket(q); q.connect(InetSocketAddress(a, port), 7000) } catch (e: Exception) { try { q.close() } catch (x: Exception) {}; note("${if (n == null) "biasa" else "WiFi"}: ${(e.cause ?: e).message?.takeLast(50)}"); throw e } }
+                val w9 = wifi(a); val raw = try { go(w9) } catch (e: java.io.IOException) { if (w9 == null) throw e; go(null) }
                 val s = SSLContext.getInstance("TLS").apply { init(null, arrayOf(any), rnd) }.socketFactory.createSocket(raw, a.hostAddress, port, true); sk = s; s.soTimeout = 5000; from = (raw.localAddress as? Inet4Address)?.hostAddress ?: ip() ?: ""
                 out = DataOutputStream(s.getOutputStream().buffered()); val i = DataInputStream(s.getInputStream().buffered())
                 note("telefon $from, TV ${a.hostAddress}:$port")
