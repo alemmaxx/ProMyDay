@@ -47,7 +47,7 @@ I = []
 for r in item.itertuples():
     if cnt.get(r.item_code, 0) < 5: continue
     q, k = size(r.unit); loose = int(k == 'g' and q == 1000 and bool(re.search('SEGAR|KERING', r.item_group)) and not re.search('MEE', r.item_category))
-    u = re.sub(r'(?i)(\d)\s*(kg|g|ml|liter|biji|beg|batang)\b', lambda z: z[1] + ' ' + z[2].lower(), str(r.unit).replace('+-', '').strip())
+    u = re.sub(r'(?i)(\d)\s*(kg|g|ml|liter|biji|beg|batang)\b', lambda z: z[1] + ' ' + z[2].lower(), str(r.unit).replace('+-', '').replace(' X ', ' x ').strip())
     I.append([int(r.item_code), name(r.item), u, group(r.item_group, r.item_category), int(q) if q == int(q) else q, k, round(float(med[r.item_code]), 2), loose])
 # same name and size twice: tell them apart by the count per kilo, otherwise keep the one more shops sell
 raw = dict(zip(item.item_code, item.item)); seen = {}
