@@ -4,7 +4,7 @@ daerah.json {d, l:[[key, name, state, shops]], m:{weather district: key}}      <
 import sys, os, re, json, datetime as D
 import pandas as pd
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True); SRC = 'https://storage.data.gov.my/pricecatcher/'
-now = (D.datetime.utcnow() + D.timedelta(hours=8)).date(); DAYS = 14
+now = (D.datetime.now(D.timezone.utc) + D.timedelta(hours=8)).date(); DAYS = 14
 
 def month(y, m):
     try: return pd.read_parquet(f'{SRC}pricecatcher_{y}-{m:02d}.parquet')
@@ -30,7 +30,7 @@ def nice(s):
     return ' '.join(w if w.strip('(),') in KEEP or not re.search(r'[A-Z]', w) else re.sub(r"[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ']*", lambda k: k[0][0].upper() + k[0][1:].lower(), w) for w in s.split(' '))
 def name(s):
     s = re.sub(r'\s*\((?:BERAT |SAIZ )?(?:ANTARA|≤|≥|b\W)[^)]*\)', '', s, flags=re.I); s = re.sub(r'\s*\((?:PELBAGAI[^)]*|BERBUNGKUS|KOTAK|BOTOL|PAKET|TIN|1KG|550g|IMPORT ?)\)|\s*PELBAGAI JENAMA|\s*\*|\(CHICKEN [A-Z]+\)|\(MUTTON\)|\((?:CAPSICUM|CAULIFLOWER|LEEK)\)', '', s)
-    s = re.sub(r"'PELBAGAI PERISA'", '', s); s = s.replace('TEPUNG GANDUM NGP (BERBUNGKUS, CAP', 'TEPUNG GANDUM (CAP').replace('WHOLE LEG AYAM', 'KAKI AYAM PENUH (WHOLE LEG)').replace('THIGH AYAM', 'PEHA ATAS AYAM (THIGH)').replace('KRIMER', 'SUSU PEKAT').replace('BUAH-BUAHAN', 'BUAH')
+    s = re.sub(r"'PELBAGAI PERISA'", '', s); s = s.replace('TEPUNG GANDUM NGP (BERBUNGKUS, CAP', 'TEPUNG GANDUM (CAP').replace('WHOLE LEG AYAM', 'KAKI AYAM PENUH (WHOLE LEG)').replace('THIGH AYAM', 'PEHA ATAS AYAM (THIGH)').replace('KRIMER MANIS PEKAT', 'SUSU PEKAT MANIS').replace('KRIMER MANIS', 'SUSU PEKAT MANIS').replace('BUAH-BUAHAN', 'BUAH')
     s = re.sub(r'\(KECUALI[^)]*\)?|\(TIDAK TERMASUK PAHA - ([A-Z ]+)\)', lambda k: f'({k[1]})' if k[1] else '', s); s = re.sub(r'\s*-\s*$', '', re.sub(r' +', ' ', s)).strip()
     if s.count('(') > s.count(')'): s += ')'
     return nice(s)
@@ -49,6 +49,14 @@ for r in item.itertuples():
     q, k = size(r.unit); loose = int(k == 'g' and q == 1000 and bool(re.search('SEGAR|KERING', r.item_group)) and not re.search('MEE', r.item_category))
     u = re.sub(r'(?i)(\d)\s*(kg|g|ml|liter|biji|beg|batang)\b', lambda z: z[1] + ' ' + z[2].lower(), str(r.unit).replace('+-', '').strip())
     I.append([int(r.item_code), name(r.item), u, group(r.item_group, r.item_category), int(q) if q == int(q) else q, k, round(float(med[r.item_code]), 2), loose])
+# same name and size twice: tell them apart by the count per kilo, otherwise keep the one more shops sell
+raw = dict(zip(item.item_code, item.item)); seen = {}
+for x in sorted(I, key=lambda x: -cnt[x[0]]):
+    k = (x[1], x[2])
+    if k in seen:
+        q = re.search(r'ANTARA\D*(\d+)\D+?(\d+)', raw[x[0]]); x[1] = f'{x[1]} ({q[1]}-{q[2]} ekor)' if q else ''
+    seen[k] = 1
+I = [x for x in I if x[1]]
 ok = {x[0] for x in I}; d = d[d.item_code.isin(ok)]
 
 # one key per district; a few are joined because people shop across them
@@ -77,6 +85,141 @@ for x in json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/../web/da
     if q: M[x[3]] = q[0][0]
     else: print('no prices for', x[0], x[1])
 w = lambda f, o: open(f'{OUT}/{f}.json', 'w').write(json.dumps(o, ensure_ascii=False, separators=(',', ':')))
-w('barang', {'d': str(last), 'i': I}); w('daerah', {'d': str(last), 'l': L, 'm': M})
+# everyday names -> which items count as that thing (any brand, the app takes the cheapest at each shop)
+A = []
+for ln in '''ayam,ayam bersih,ayam seekor,chicken:^Ayam Bersih
+telur,telur ayam,egg,eggs:^Telur Ayam Gred B
+paha ayam,drumstick:^Paha Ayam
+dada ayam,isi ayam,chicken breast:^Dada Ayam
+kepak ayam,chicken wing:^Kepak Ayam
+kaki ayam:^Kaki Ayam
+daging,daging lembu,beef:^Daging Lembu Tempatan
+daging kerbau,daging import,daging batu:^Daging Kerbau
+kambing,daging kambing,mutton:^Daging Kambing Bebiri Import Bertulang
+kembung,ikan kembung:^Ikan Kembung$
+ikan,ikan cencaru,cencaru:^Ikan Cencaru
+ikan selar,selar:^Ikan Selar Kuning
+ikan pelata,pelata:^Ikan Selar/Pelata
+ikan keli,keli:^Ikan Keli
+tilapia,ikan tilapia:^Ikan Tilapia
+siakap,ikan siakap:^Ikan Siakap
+ikan bawal,bawal:^Ikan Bawal Hitam
+bawal putih:^Ikan Bawal Putih
+tenggiri,ikan tenggiri:^Ikan Tenggiri
+tongkol,ikan tongkol,ikan aya:^Ikan Tongkol
+selayang,ikan selayang,ikan sardin:^Ikan Selayang
+kerisi,ikan kerisi:^Ikan Kerisi
+jenahak,ikan jenahak:^Ikan Jenahak
+ikan merah:^Ikan Merah
+sotong,squid:^Sotong$
+ketam,crab:^Ketam
+udang,prawn,prawns:^Udang Putih/Vannamei
+udang kering:^Udang Kering
+cili,cili merah,cili besar,chili:^Cili Merah
+cili api,cili padi:^Cili Api
+cili hijau:^Cili Hijau
+cili kering,cili kering kerinting:^Cili Kering
+halia,ginger:^Halia
+lengkuas:^Lengkuas
+kunyit hidup:^Kunyit Hidup
+bendi,kacang bendi:^Kacang Bendi
+kacang panjang:^Kacang Panjang
+kacang buncis,buncis:^Kacang Buncis
+kubis,kobis,kubis bulat,cabbage:^Kubis Bulat
+kubis bunga,bunga kubis,cauliflower:^Kubis Bunga
+brokoli,broccoli:^Brokoli
+bayam,spinach:^Bayam
+sawi:^Sawi Hijau
+kangkung:^Kangkung
+kailan:^Kailan
+sayur:^(Sawi Hijau|Kangkung|Bayam)
+lobak,lobak merah,carrot:^Lobak Merah
+lobak putih:^Lobak Putih
+timun,cucumber:^Timun
+tomato:^Tomato
+terung:^Terung
+lada benggala,capsicum:^Lada Benggala
+kentang,ubi kentang,potato:^Ubi Kentang
+bawang,bawang besar,onion:^Bawang Besar
+bawang merah,bawang kecil,bawang kecil merah,shallot:^Bawang Kecil Merah
+bawang putih,garlic:^Bawang Putih
+kelapa:^Kelapa Biji
+kelapa parut:^Kelapa Parut
+santan,santan kotak,santan kara:^Santan Kelapa Jenama (Kara|Harmuni)
+santan segar:^Santan Kelapa Segar .Biasa
+limau nipis:^Limau Nipis
+limau,limau kasturi:^Limau Kasturi
+betik,papaya:^Betik
+pisang,banana:^Pisang
+tembikai,watermelon:^Tembikai Merah
+tembikai susu:^Tembikai Susu
+anggur,grapes:^Anggur
+nenas,pineapple:^Nenas
+jambu,jambu batu,guava:^Jambu Batu
+buah naga,dragon fruit:^Dragon
+beras,rice:^Beras
+tepung,tepung gandum,flour:^Tepung Gandum
+tepung naik sendiri:^Tepung Naik
+bihun,mihun,meehoon:^Bihun
+mee,mi,mee kuning,mi kuning:^Mee Kuning
+maggi,mi segera,mee segera,maggi kari,instant noodles:^Maggi Mi
+kacang tanah,peanut:^Kacang Tanah
+kacang dal,dal:^Kacang Dal
+gula,gula pasir,gula putih,sugar:^Gula Putih
+gula merah,gula melaka:^Gula Merah
+garam,salt:^Garam
+minyak,minyak masak,cooking oil:^Minyak Masak (Tulen|Sebatian)
+minyak paket,minyak masak paket,minyak peket:^Minyak Masak Paket
+minyak jagung,corn oil:^Minyak Jagung
+minyak sapi,ghee:^Minyak Sapi
+marjerin,majerin,margarine:^Marjerin
+planta:^Marjerin Planta
+mentega,butter:^Mentega Anchor
+buttercup:^Lepaan Buttercup
+jem,jem strawberi,jam:^Jem
+mentega kacang,peanut butter:^Mentega Kacang
+keju,cheese:Chesdale
+kicap,kicap manis,soy sauce:^Kicap
+sos,sos cili,chili sauce:^Sos Cili
+sos tomato,ketchup:^Sos Tomato
+sos tiram,oyster sauce:^Sos Tiram
+sardin,sardin tin,sardines:^Sardin Cap
+kari,serbuk kari,rempah kari,curry powder:^Serbuk Kari Ayam|^Serbuk Kari Daging
+serbuk kari ikan,kari ikan:^Serbuk Kari Ikan
+serbuk cili,serbuk cabai:^Serbuk Cili
+serbuk kunyit,kunyit,kunyit serbuk:^Serbuk Kunyit
+rempah sup,serbuk sup,sup:^Serbuk Perencah Sup
+tom yam,tomyam,kiub tom yam:^Kiub Sup Tom Yam
+asam jawa:^Asam Jawa
+mayonis,mayonnaise,mayo:^Mayonis
+serbuk penaik,baking powder:^Serbuk Penaik
+milo:^Milo
+kopi,nescafe,coffee:^(Nescafe Classic|Indocafe)
+kopi 3 in 1,nescafe 3 in 1:^Nescafe 3
+teh,teh uncang,tea:^Teh (Boh|Lipton)
+susu,susu segar,susu kotak,milk,fresh milk:^Susu (Segar Dutch|Marigold)
+susu pekat,susu manis,susu pekat manis,condensed milk:^Susu Pekat
+susu tepung:^Susu Tepung
+kordial,sirap,sunquick:^Kordial
+coke,cola,coca cola:^Coca Cola
+100plus,100 plus:^100 Plus
+yogurt,yogert:^Yogurt
+oat,oats:^Quaker
+lampin,pampers,diapers:^(Drypers|Huggies|Petpet)
+bubur bayi,cerelac:^Nestle Cerelac Beras
+ubat gigi,toothpaste:^Ubat Gigi (Colgate|Darlie)
+berus gigi,toothbrush:^Berus Gigi
+syampu,shampoo:^Syampu (Rejoice|Sunsilk)
+sabun mandi,body wash,sabun badan:^Sabun Mandian
+deodoran,deodorant:^Deodoran
+sabun baju,sabun basuh,sabun serbuk,sabun basuh baju,detergent:^Sabun (Serbuk Breeze|Daia|Detergen)
+sabun pinggan,sabun basuh pinggan,sunlight,dishwash:^Sabun Pencuci Sunlight
+pelembut,pelembut pakaian,downy,softener:^Pelembut
+clorox,peluntur,bleach:^Peluntur
+pencuci lantai,sabun lantai,floor cleaner:^Pencuci'''.split('\n'):
+    a, q = ln.split(':', 1); q = re.compile(q); c = [x[0] for x in I if q.search(x[1])]
+    if c: A.append([a.split(','), c])
+    else: print('no item for', a)
+w('barang', {'d': str(last), 'i': I, 'a': A}); w('daerah', {'d': str(last), 'l': L, 'm': M})
 print('items', len(I), 'districts', len(L), 'shops', sum(l[3] for l in L), 'prices', len(d), 'largest file', big)
 if len(I) < 200 or len(L) < 100 or len(d) < 80000 or (now - last).days > 21: sys.exit('too little')
