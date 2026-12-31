@@ -1,0 +1,4 @@
+shops 2142 known 2023
+postcodes 2757
+map shops 11424
+postcodes on the map 943 moved more than 3 km 389 47100 (2.9870246, 101.6262594)
