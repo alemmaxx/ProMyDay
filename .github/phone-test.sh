@@ -68,7 +68,7 @@ node .github/page.mjs gal 2>&1 | tee -a $R; pic 6e-picker
 node .github/page.mjs wifi 2>&1 | tee -a $R; pic 6f-wifi
 adb shell pm grant $P android.permission.NEARBY_WIFI_DEVICES; node .github/page.mjs hot 2>&1 | tee -a $R; pic 6g-hot
 node .github/page.mjs awan 2>&1 | tee -a $R
-node .github/page.mjs harga 2>&1 | tee -a $R; pic 6j-harga
+adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION; node .github/page.mjs harga 2>&1 | tee -a $R; pic 6j-harga
 PICS="" node .github/page.mjs tv 2>&1 | tee -a $R; pic 6i-tv; adb logcat -d -s pmday:I | grep ' tv ' | tail -8 | tee -a $R
 node .github/page.mjs join 2>&1 | tee -a $R; pic 6h-join; adb shell input keyevent BACK; sleep 1; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 2; adb logcat -d -s pmday:I | grep 'wf ' | tail -12 | tee -a $R
 # exercise tab: the video opens outside the app (YouTube or a browser)

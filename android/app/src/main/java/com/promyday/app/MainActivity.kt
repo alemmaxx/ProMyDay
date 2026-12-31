@@ -137,6 +137,7 @@ class MainActivity : FragmentActivity() {
     private val wfPerm = if (Build.VERSION.SDK_INT >= 33) arrayOf("android.permission.NEARBY_WIFI_DEVICES") else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
     private val askWf = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { if (has(wfPerm[0])) wf.host(true) else js("onWf('err','perm')") }
     private fun awake(on: Boolean) { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    private val askNear = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> if (r.values.any { it }) Native().find("onNear") else js("onNear('no',0,0,0)") }
     private var wfQ = ""
     private var sharing = false      // an album is on its way: keep working while the app is not in front
     private val tv by lazy { TvShare(this) { js(it) } }
@@ -280,14 +281,19 @@ class MainActivity : FragmentActivity() {
             checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED -> find()
             ask -> askLoc.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
             else -> js("onLoc('no',0,0)") } } }
-        @SuppressLint("MissingPermission") fun find() { val lm = getSystemService(LocationManager::class.java)
-            if (!LocationManagerCompat.isLocationEnabled(lm)) return js("onLoc('off',0,0)").let {}
+        /* nearest shops: the exact place when that is allowed (asked once), otherwise the rough one; nothing leaves the phone */
+        @JavascriptInterface fun near(ask: Boolean) { main.post { when { checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED -> find("onNear")
+            ask -> askNear.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED -> find("onNear")
+            else -> js("onNear('no',0,0,0)") } } }
+        @SuppressLint("MissingPermission") fun find(cb: String = "onLoc") { val lm = getSystemService(LocationManager::class.java)
+            if (!LocationManagerCompat.isLocationEnabled(lm)) return js("$cb('off',0,0,0)").let {}
             val ps = listOf("fused", "network", "gps").filter { p -> (p != "gps" || Build.VERSION.SDK_INT >= 31) && try { p in lm.allProviders && lm.isProviderEnabled(p) } catch (e: Exception) { false } }
-            fun send(l: Location) { Log.i("pmday", "loc ok ${l.provider}"); js("onLoc('ok',${l.latitude},${l.longitude})") }
+            fun send(l: Location) { Log.i("pmday", "loc ok ${l.provider}"); js("$cb('ok',${l.latitude},${l.longitude},${l.accuracy.toInt()})") }
             fun last(maxMs: Long) = ps.mapNotNull { try { lm.getLastKnownLocation(it) } catch (e: Exception) { null } }.filter { System.currentTimeMillis() - it.time < maxMs }.maxByOrNull { it.time }
-            last(20 * 60_000L)?.let { return send(it) }
+            last(if (cb == "onNear") 120_000L else 20 * 60_000L)?.let { return send(it) }
             var done = false; var left = ps.size; val stop = CancellationSignal()
-            fun end(l: Location?) { if (done) return; if (l != null) { done = true; stop.cancel(); send(l) } else if (--left <= 0) { done = true; last(24 * 3600_000L)?.let { send(it) } ?: js("onLoc('none',0,0)") } }
+            fun end(l: Location?) { if (done) return; if (l != null) { done = true; stop.cancel(); send(l) } else if (--left <= 0) { done = true; last(24 * 3600_000L)?.let { send(it) } ?: js("$cb('none',0,0,0)") } }
             if (ps.isEmpty()) { left = 1; return end(null) }
             for (p in ps) try { LocationManagerCompat.getCurrentLocation(lm, p, stop, { main.post(it) }) { end(it) } } catch (e: Exception) { Log.e("pmday", "loc $p", e); end(null) }
             main.postDelayed({ if (!done) { left = 1; end(null); stop.cancel() } }, 20_000) }

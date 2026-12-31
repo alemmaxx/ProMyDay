@@ -72,11 +72,14 @@ shop['pl'] = [place(a, b) for a, b in zip(shop.state, shop.district)]; key = lam
 S = {r.premise_code: r for r in shop.itertuples()}; by = {}
 for r in d.itertuples(): by.setdefault(S[r.premise_code].pl, []).append(r)
 KIND = (('Hyper', 'Pasar raya besar'), ('Mini', 'Pasar mini'), ('Raya', 'Pasar raya'), ('Runcit', 'Kedai runcit'), ('Basah', 'Pasar'), ('', 'Kedai'))
-L = []; big = 0
+try: import urllib.request; W9 = json.loads(urllib.request.urlopen('https://raw.githubusercontent.com/alemmaxx/ProMyDay/kedai/kedai.json', timeout=60).read())
+except Exception as e: W9 = {}; print('no places', type(e).__name__)
+L = []; big = 0; C = {}
 for p, R in sorted(by.items(), key=lambda z: (z[0][1], z[0][0])):
     ks = sorted({r.premise_code for r in R}); at = {k: i for i, k in enumerate(ks)}; P = {}
     for r in sorted(R, key=lambda r: r.price): P.setdefault(str(r.item_code), []).extend([at[r.premise_code], round(float(r.price), 2), (last - r.date).days])
-    K = [[re.sub(r'\s*\b(Sdn\.? ?Bhd\.?|\(M\)|Berhad)', '', nice(S[k].premise), flags=re.I).strip(' ,.'), next(v for a, v in KIND if a in S[k].premise_type), nice(re.sub(r'[\r\n]+', ' ', str(S[k].address or '')))[:110].strip(' ,')] for k in ks]
+    K = [[re.sub(r'\s*\b(Sdn\.? ?Bhd\.?|\(M\)|Berhad)', '', nice(S[k].premise), flags=re.I).strip(' ,.'), next(v for a, v in KIND if a in S[k].premise_type), nice(re.sub(r'[\r\n]+', ' ', str(S[k].address or '')))[:110].strip(' ,')] + W9.get(str(k), [])[:3] for k in ks]
+    C[key(p)] = [round(v * 100) for x in K if len(x) > 3 for v in x[3:5]]
     j = json.dumps({'d': str(last), 'k': K, 'p': P}, ensure_ascii=False, separators=(',', ':')); big = max(big, len(j)); open(f'{OUT}/{key(p)}.json', 'w').write(j); L.append([key(p), p[0], p[1], len(ks)])
 NEAR = {'Kulai': 'Johor Bahru', 'Bandar Baharu': 'Kulim', 'Lojing': 'Gua Musang', 'Jempol': 'Bahau', 'Cameron Highlands': 'Lipis', 'Larut dan Matang': 'Larut, Matang & Selama', 'Selama': 'Larut, Matang & Selama', 'Kampar': 'Kinta', 'Kinabatangan': 'Sandakan', 'Beluran': 'Sandakan', 'Telupid': 'Sandakan', 'Tongod': 'Keningau', 'Samarahan': 'Kota Samarahan', 'Asajaya': 'Kota Samarahan', 'Lubok Antu': 'Sri Aman', 'Saratok': 'Betong', 'Pusa': 'Betong', 'Kabong': 'Betong', 'Daro': 'Mukah', 'Matu': 'Mukah', 'Belaga': 'Kapit', 'Bukit Mabong': 'Kapit', 'Subis': 'Miri', 'Beluru': 'Miri', 'Telang Usan': 'Marudi', 'Tebedu': 'Serian', 'Putrajaya': 'Putrajaya & Cyberjaya'}
 M = {}
@@ -220,6 +223,6 @@ pencuci lantai,sabun lantai,floor cleaner:^Pencuci'''.split('\n'):
     a, q = ln.split(':', 1); q = re.compile(q); c = [x[0] for x in I if q.search(x[1])]
     if c: A.append([a.split(','), c])
     else: print('no item for', a)
-w('barang', {'d': str(last), 'i': I, 'a': A}); w('daerah', {'d': str(last), 'l': L, 'm': M})
+w('barang', {'d': str(last), 'i': I, 'a': A}); w('daerah', {'d': str(last), 'l': L, 'm': M, 'c': C})
 print('items', len(I), 'districts', len(L), 'shops', sum(l[3] for l in L), 'prices', len(d), 'largest file', big)
 if len(I) < 200 or len(L) < 100 or len(d) < 80000 or (now - last).days > 21: sys.exit('too little')
