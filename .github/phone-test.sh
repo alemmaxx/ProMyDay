@@ -67,6 +67,7 @@ adb shell pm grant $P android.permission.READ_MEDIA_IMAGES 2>/dev/null || adb sh
 node .github/page.mjs gal 2>&1 | tee -a $R; pic 6e-picker
 node .github/page.mjs wifi 2>&1 | tee -a $R; pic 6f-wifi
 adb shell pm grant $P android.permission.NEARBY_WIFI_DEVICES; node .github/page.mjs hot 2>&1 | tee -a $R; pic 6g-hot
+node .github/page.mjs join 2>&1 | tee -a $R; pic 6h-join; adb shell input keyevent BACK; sleep 1; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 2; adb logcat -d -s pmday:I | grep 'wf ' | tail -12 | tee -a $R
 # exercise tab: the video opens outside the app (YouTube or a browser)
 node .github/page.mjs senam 2>&1 | tee -a $R; sleep 3; pic 6c-youtube; TOP=$(adb shell dumpsys activity activities | grep -m1 topResumedActivity | xargs); say "video opens in: $TOP"; echo "$TOP" | grep -q "$P" || say "VIDEO OK"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3
 # new version: ask, download, check, hand over to Android's install screen

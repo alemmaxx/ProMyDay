@@ -137,6 +137,8 @@ class MainActivity : FragmentActivity() {
     private val wfPerm = if (Build.VERSION.SDK_INT >= 33) arrayOf("android.permission.NEARBY_WIFI_DEVICES") else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
     private val askWf = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { if (has(wfPerm[0])) wf.host(true) else js("onWf('err','perm')") }
     private fun awake(on: Boolean) { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    private var wfQ = ""
+    private val askWj = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { if (wfQ.isNotEmpty()) wf.join(wfQ); wfQ = "" }   // refused: Android's own search window is used instead
     private fun wfFile(id: String) = wf.get(id).let { b -> WebResourceResponse(if (id == "m") "application/json" else "image/jpeg", if (id == "m") "utf-8" else null, if (b == null) 504 else 200, if (b == null) "Lost" else "OK", mapOf("Cache-Control" to "no-store"), (b ?: ByteArray(0)).inputStream()) }
     @SuppressLint("SetJavaScriptEnabled")
     /* info shared by another person: only handed to the screens, which check it and ask before anything is saved */
@@ -380,8 +382,8 @@ class MainActivity : FragmentActivity() {
         /* memories: a copy in the phone's own gallery (Pictures/ProMyDay/<album>), which stays when the app is removed */
         @JavascriptInterface fun wfHost(direct: Boolean) { main.post { awake(true); if (!direct && wf.lan()) wf.host(false) else if (has(wfPerm[0])) wf.host(true) else askWf.launch(wfPerm) } }
         @JavascriptInterface fun wfPut(r: Int, b64: String) = wf.put(r, b64)
-        @JavascriptInterface fun wfJoin(j: String) { main.post { awake(true); wf.join(j) } }
-        @JavascriptInterface fun wfStop() { main.post { awake(false); wf.stop() } }
+        @JavascriptInterface fun wfJoin(j: String) { main.post { awake(true); if (Build.VERSION.SDK_INT >= 29 && j.contains("\"d\":") && !has(wfPerm[0])) { wfQ = j; askWj.launch(wfPerm) } else wf.join(j) } }
+        @JavascriptInterface fun wfStop() { main.post { awake(false); wfQ = ""; wf.stop() } }
         @JavascriptInterface fun galCan() = Build.VERSION.SDK_INT >= 29
         @JavascriptInterface fun gal(album: String, name: String, b64: String): Boolean { if (Build.VERSION.SDK_INT < 29) return false; var u: Uri? = null
             return try { val v = android.content.ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, clean(name) + ".jpg"); put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg"); put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/ProMyDay/" + clean(album)); put(MediaStore.MediaColumns.IS_PENDING, 1) }
