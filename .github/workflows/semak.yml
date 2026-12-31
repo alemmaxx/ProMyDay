@@ -1,0 +1,27 @@
+name: Semak
+on: { push: { branches: [semak-borong] } }
+permissions: { contents: write }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pip install -q pandas pyarrow
+      - run: |
+          mkdir o; python3 - <<'E' 2>&1 | tee o/s.txt
+          import pandas as pd
+          B='https://storage.data.gov.my/pricecatcher/';p=pd.read_parquet(B+'lookup_premise.parquet');i=pd.read_parquet(B+'lookup_item.parquet')
+          pd.set_option('display.width',300,'display.max_colwidth',90)
+          D=[]
+          for m in ('2026-10','2026-11','2026-12'):
+              d=pd.read_parquet(B+f'pricecatcher_{m}.parquet');d['m']=m;D.append(d)
+          d=pd.concat(D);d['date']=d.date.astype(str)
+          a=d.groupby('premise_code').agg(n=('price','size'),b=('item_code','nunique'),last=('date','max')).reset_index()
+          x=p[p.premise_type.eq('Borong')|(p.premise.fillna('')+' '+p.address.fillna('')).str.contains('borong|kembangan|serdang|balakong',case=False)].merge(a,on='premise_code',how='left')
+          print(x.to_string())
+          act=p.merge(a,on='premise_code');print(act.premise_type.value_counts())
+          k=x[x.premise_type.eq('Borong')&x.n.notna()].premise_code
+          y=d[d.premise_code.isin(k)].merge(i,on='item_code');print(y.groupby(['premise_code','item','unit']).price.agg(['last','size']).head(60).to_string())
+          E
+      - uses: actions/checkout@v4
+        with: { path: r }
+      - run: cd o && git init -q -b out && git config user.name ci && git config user.email ci@users.noreply.github.com && git add . && git commit -qm s && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:refs/heads/ci-semak
