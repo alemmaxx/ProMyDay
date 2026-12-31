@@ -91,7 +91,7 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
     private fun show() { arm(); cast?.show(); tell(); val g = gen.get(); val nx = ids.getOrNull((at + 1) % ids.size) ?: return; Thread { if (g == gen.get()) pic(nx) }.start() }
     private fun tell() { say("at", JSONObject().put("i", at).put("p", play).put("s", sec).put("on", cast?.takeIf { it.ready }?.name ?: "").put("web", System.currentTimeMillis() - seen < 15_000).toString()) }
     fun cmd(k: String) { main.post { if (tok.isEmpty()) return@post
-        when { k == "next" -> go(1); k == "prev" -> go(-1); k == "pause" -> { play = !play; arm(); tell(); music() }
+        when { k == "next" -> go(1); k == "prev" -> go(-1); Regex("g\\d{1,5}").matches(k) -> { at = k.drop(1).toInt().coerceIn(0, ids.size - 1); show() } k == "pause" -> { play = !play; arm(); tell(); music() }
             k == "song" -> { mp?.let { try { it.release() } catch (e: Exception) {} }; mp = null; music(); ver++ }
             k == "find" -> find(gen.get()); k.startsWith("s") && k.drop(1).toIntOrNull() != null -> { sec = k.drop(1).toInt().coerceIn(3, 120); arm(); tell() } } } }
     @Volatile private var ver = 1
