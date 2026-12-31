@@ -422,6 +422,7 @@ class MainActivity : FragmentActivity() {
         /* memories: a copy in the phone's own gallery (Pictures/ProMyDay/<album>), which stays when the app is removed */
         @JavascriptInterface fun wfHost(direct: Boolean) { main.post { share(true); if (!direct && wf.lan()) wf.host(false) else if (has(wfPerm[0])) wf.host(true) else askWf.launch(wfPerm) } }
         @JavascriptInterface fun tvOn(j: String) { main.post { share(true, "tv"); tv.start(j) } }
+        @JavascriptInterface fun tvLog() = tv.log()
         @JavascriptInterface fun tvAlb(j: String) = tv.album(j)
         @JavascriptInterface fun tvOff() { main.post { share(false, "tv"); tv.stop() } }
         @JavascriptInterface fun tvCast(k: String) = tv.cast(k)

@@ -57,6 +57,10 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
     @Volatile private var seen = 0L          // when a TV's browser last asked
     private var mp: MediaPlayer? = null
 
+    /* what happened with the TV, for the "Semak sambungan" button: no address of a picture, no code */
+    private val diary = java.util.ArrayDeque<String>(); private var t9 = 0L; @Volatile private var shown = -1
+    private fun note(x: String) { Log.i("pmday", "tv: $x"); synchronized(diary) { val n = System.currentTimeMillis(); if (t9 == 0L) t9 = n; diary.add("%.1f %s".format(java.util.Locale.US, (n - t9) / 1000f, x)); while (diary.size > 60) diary.poll() } }
+    fun log() = synchronized(diary) { "Android ${android.os.Build.VERSION.RELEASE} ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}\n" + diary.joinToString("\n") }
     private fun say(k: String, v: String = "\"\"") = js("onTv('$k',$v)")
     private fun rs(n: Int, ab: String) = String(CharArray(n) { ab[rnd.nextInt(ab.length)] })
     private fun ip(): String? = try { NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && Regex("^(wlan|swlan|ap|wifi|softap|eth|wl).*").matches(it.name) }
@@ -66,7 +70,7 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
     fun start(t: String) { stop(); val g = gen.get()
         val j = try { JSONObject(t) } catch (e: Exception) { return }
         ids = j.getJSONArray("p").let { a -> (0 until a.length()).map { a.getString(it) } }.filter { Regex("[A-Za-z0-9_]{1,40}").matches(it) }; if (ids.isEmpty()) return
-        base = 0; at = j.optInt("i").coerceIn(0, ids.size - 1); sec = j.optInt("s", 8).coerceIn(3, 120); title = j.optString("n"); sub = j.optString("d"); play = true
+        base = 0; shown = -1; at = j.optInt("i").coerceIn(0, ids.size - 1); sec = j.optInt("s", 8).coerceIn(3, 120); title = j.optString("n"); sub = j.optString("d"); play = true
         val me = ip() ?: return say("err", "'off'")
         code = rs(4, "0123456789"); tok = rs(20, "abcdefghijkmnpqrstuvwxyz23456789"); wrong.set(0); seen = 0
         val s = (8090..8094).firstNotNullOfOrNull { try { ServerSocket(it) } catch (e: Exception) { null } } ?: return say("err", "'off'"); srv = s
@@ -125,7 +129,7 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
                 text(200, "application/json", synchronized(pos) { JSONObject().put("i", base + at).put("b", base).put("n", ids.size).put("p", play).put("t", title).put("d", sub).put("m", if (Song.has(c, "tv")) ver else 0).toString() }) }
             u[0] == "k" -> { u.getOrNull(2)?.takeIf { x -> x in setOf("next", "prev", "pause") }?.let { x -> cmd(x) }; text(200, "application/json", "{}") }
             u[0] == "c" -> { val id = u.getOrNull(2)?.substringBefore('.')?.toIntOrNull()?.let { n -> synchronized(pos) { ids.getOrNull(n - base) } }; val b = if (id == null) ByteArray(0) else pic(id)
-                if (b.isEmpty()) text(404, "text/plain", "") else { head(o, 200, "image/jpeg", b.size.toLong()); if (body) o.write(b); o.flush() } }
+                if (it.inetAddress == cast?.a) note("TV ambil gambar ${b.size / 1024} KB"); if (b.isEmpty()) text(404, "text/plain", "") else { head(o, 200, "image/jpeg", b.size.toLong()); if (body) o.write(b); o.flush() } }
             u[0] == "m" && Song.has(c, "tv") -> { val f = Song.file(c, "tv"); val n = f.length(); val rg = ln.firstOrNull { x -> x.startsWith("range:", true) }?.let { x -> Regex("bytes=(\\d+)-(\\d*)").find(x) }
                 val a = rg?.groupValues?.get(1)?.toLongOrNull() ?: 0L; val z = (rg?.groupValues?.get(2)?.toLongOrNull() ?: (n - 1)).coerceAtMost(n - 1); if (a > z) return@use head(o, 416, "audio/mpeg", 0)
                 head(o, if (rg == null) 200 else 206, "audio/mpeg", z - a + 1, "Accept-Ranges: bytes\r\n" + if (rg == null) "" else "Content-Range: bytes $a-$z/$n\r\n")
@@ -173,31 +177,45 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
         private fun vi(o: ByteArrayOutputStream, v: Int) { var n = v; while (n > 127) { o.write(n and 127 or 128); n = n ushr 7 }; o.write(n) }
         private fun send(to: String, ns: String, j: JSONObject) { val o = ByteArrayOutputStream(); o.write(8); o.write(0); fun s(f: Int, t: String) { val b = t.toByteArray(); o.write(f shl 3 or 2); vi(o, b.size); o.write(b) }
             s(2, me); s(3, to); s(4, ns); o.write(40); o.write(0); s(6, j.toString()); synchronized(this) { out?.run { writeInt(o.size()); write(o.toByteArray()); flush() } } }
-        private fun read(b: ByteArray): Pair<String, String> { var p = 0; var ns = ""; var t = ""; fun v(): Int { var r = 0; var s = 0; while (true) { val x = b[p++].toInt(); r = r or ((x and 127) shl s); if (x and 128 == 0) return r; s += 7 } }
-            while (p < b.size) { val h = v(); if (h and 7 == 0) v() else if (h and 7 == 2) { val n = v(); if (h shr 3 == 4) ns = String(b, p, n); if (h shr 3 == 6) t = String(b, p, n); p += n } else break }; return ns to t }
-        private fun fail(why: String) { if (over) return; over = true; ready = false; try { sk?.close() } catch (e: Exception) {}; io.shutdown(); Log.i("pmday", "tv cast end $why"); main.post { if (cast === this) { cast = null; music(); if (g == gen.get()) say("err", "'$why'") } } }
+        private fun read(b: ByteArray): Triple<String, String, String> { var p = 0; var ns = ""; var t = ""; var src = ""; fun v(): Int { var r = 0; var s = 0; while (true) { val x = b[p++].toInt(); r = r or ((x and 127) shl s); if (x and 128 == 0) return r; s += 7 } }
+            while (p < b.size) { val h = v(); if (h and 7 == 0) v() else if (h and 7 == 2) { val n = v(); if (n < 0 || p + n > b.size) break; if (h shr 3 == 2) src = String(b, p, n); if (h shr 3 == 4) ns = String(b, p, n); if (h shr 3 == 6) t = String(b, p, n); p += n } else break }; return Triple(ns, t, src) }
+        private fun fail(why: String) { if (over) return; over = true; ready = false; try { sk?.close() } catch (e: Exception) {}; io.shutdown(); note("tamat: $why"); main.post { if (cast === this) { cast = null; music(); if (g == gen.get()) say("err", "'$why'") } } }
         @SuppressLint("CustomX509TrustManager", "TrustAllX509TrustManager") private val any = object : X509TrustManager { override fun checkClientTrusted(x: Array<X509Certificate>, t: String) {}; override fun checkServerTrusted(x: Array<X509Certificate>, t: String) {}; override fun getAcceptedIssuers() = emptyArray<X509Certificate>() }
         fun begin() { Thread { try { val raw = Socket(); wifi(a)?.bindSocket(raw); raw.connect(InetSocketAddress(a, port), 8000)
                 val s = SSLContext.getInstance("TLS").apply { init(null, arrayOf(any), rnd) }.socketFactory.createSocket(raw, a.hostAddress, port, true); sk = s; s.soTimeout = 5000; from = (raw.localAddress as? Inet4Address)?.hostAddress ?: ip() ?: ""
                 out = DataOutputStream(s.getOutputStream().buffered()); val i = DataInputStream(s.getInputStream().buffered())
-                send("receiver-0", cN, JSONObject().put("type", "CONNECT").put("origin", JSONObject())); send("receiver-0", rN, JSONObject().put("type", "LAUNCH").put("appId", app).put("requestId", rq.incrementAndGet()))
-                var last = System.currentTimeMillis(); val t0 = last
-                while (!over) { val now = System.currentTimeMillis(); if (now - last > 20_000) throw SocketTimeoutException(); if (!ready && now - t0 > 45_000) throw SocketTimeoutException()
-                    val n = try { i.mark(4); i.readInt() } catch (e: SocketTimeoutException) { try { i.reset() } catch (x: Exception) {}; send("receiver-0", hN, JSONObject().put("type", "PING")); continue }
-                    require(n in 1..1_000_000); val b = ByteArray(n); s.soTimeout = 15_000; i.readFully(b); s.soTimeout = 5000; last = System.currentTimeMillis(); val (ns, t) = read(b); if (t.isEmpty()) continue; val j = JSONObject(t)
-                    when (j.optString("type")) {
-                        "PING" -> send("receiver-0", hN, JSONObject().put("type", "PONG"))
+                note("telefon $from, TV ${a.hostAddress}:$port")
+                send("receiver-0", cN, hello()); ask()
+                var last = System.currentTimeMillis(); val t0 = last; var ping = last; var asked = last; var launched = 0L; var seenAt = 0L; var none = 0; var upAt = 0L; var closed = 0
+                s.soTimeout = 2000
+                while (!over) { val now = System.currentTimeMillis(); if (now - last > 30_000) throw SocketTimeoutException("senyap"); if (!ready && now - t0 > 45_000) throw SocketTimeoutException("lama")
+                    if (now - ping > 5000) { ping = now; send("receiver-0", hN, JSONObject().put("type", "PING")) }
+                    if (tr.isEmpty() && now - asked > 2500) { asked = now; ask() }
+                    val n = try { i.mark(4); i.readInt() } catch (e: SocketTimeoutException) { try { i.reset() } catch (x: Exception) {}; continue }
+                    require(n in 1..4_000_000) { "saiz $n" }; val b = ByteArray(n); s.soTimeout = 15_000; i.readFully(b); s.soTimeout = 2000; last = System.currentTimeMillis()
+                    val (ns, t, src) = try { read(b) } catch (e: Exception) { continue }; val j = try { JSONObject(t) } catch (e: Exception) { continue }; val ty = j.optString("type").ifEmpty { j.optString("responseType") }
+                    if (ty != "PING" && ty != "PONG") note("< $ty ${src.take(12)}" + (if (ty == "MEDIA_STATUS") " " + (j.optJSONArray("status")?.optJSONObject(0)?.let { x -> x.optString("playerState") + " " + x.optString("idleReason") } ?: "") else if ("FAIL" in ty || "ERROR" in ty || "INVALID" in ty) " " + j.optString("reason") + j.optString("detailedErrorCode") else ""))
+                    when (ty) {
+                        "PING" -> send(src.ifEmpty { "receiver-0" }, hN, JSONObject().put("type", "PONG"))
                         "LAUNCH_ERROR" -> return@Thread fail("cast")
-                        "CLOSE" -> if (ready) return@Thread fail("gone")
-                        "LOAD_FAILED", "LOAD_CANCELLED", "INVALID_REQUEST" -> if (j.optString("type") == "LOAD_FAILED" && ++bad >= 4) return@Thread fail("pic")
+                        /* the TV may close one line and open another (the player starts again): ask what is running before giving up */
+                        "CLOSE" -> { if (src == tr && tr.isNotEmpty()) { tr = ""; seenAt = 0; if (++closed > 8) return@Thread fail("lost") }; asked = last; ask() }
+                        "LOAD_FAILED" -> if (++bad >= 4) return@Thread fail("pic")
                         "MEDIA_STATUS" -> bad = 0
-                        "RECEIVER_STATUS" -> { val l = j.optJSONObject("status")?.optJSONArray("applications"); val x = l?.let { q -> (0 until q.length()).map { q.getJSONObject(it) }.firstOrNull { it.optString("appId") == app } }
-                            if (x != null && !ready && x.optString("transportId").isNotEmpty()) { tr = x.getString("transportId"); ses = x.optString("sessionId"); send(tr, cN, JSONObject().put("type", "CONNECT").put("origin", JSONObject())); ready = true
-                                Log.i("pmday", "tv cast ready"); main.post { if (g == gen.get()) { unfind(); show(); music() } } }
-                            else if (ready && l != null && x == null || ready && ns == rN && l == null) return@Thread fail("gone") } } }
-            } catch (e: Exception) { Log.i("pmday", "tv cast ${e.javaClass.simpleName}"); fail(if (ready) "lost" else "cast") } }.start() }
-        fun show() { if (!ready || over) return; val n = base + at; try { io.execute { try { if (n == base + at) send(tr, mN, JSONObject().put("type", "LOAD").put("requestId", rq.incrementAndGet()).put("sessionId", ses).put("autoplay", true)
-            .put("media", JSONObject().put("contentId", "http://$from:${srv?.localPort}/c/$tok/$n.jpg").put("contentType", "image/jpeg").put("streamType", "NONE"))) } catch (e: Exception) { fail("lost") } } } catch (e: Exception) {} }
+                        "RECEIVER_STATUS" -> { val l = j.optJSONObject("status")?.optJSONArray("applications"); val all = l?.let { q -> (0 until q.length()).mapNotNull { q.optJSONObject(it) } }.orEmpty()
+                            note("  " + all.joinToString { it.optString("appId") + "/" + it.optString("transportId").take(8) }.ifEmpty { "tiada app" }); val x = all.firstOrNull { it.optString("appId") == app && it.optString("transportId").isNotEmpty() }
+                            if (x == null) { if (tr.isNotEmpty() || ready) { none++; tr = ""; asked = last - 1500 }
+                                if (ready && none >= 3) { if (last - upAt > 15_000 || launched > upAt) return@Thread fail("gone"); none = 0; launched = 0 }
+                                if (launched == 0L && (!ready || none == 0)) { launched = last; note("> LAUNCH"); send("receiver-0", rN, JSONObject().put("type", "LAUNCH").put("appId", app).put("requestId", rq.incrementAndGet())) } }
+                            else { none = 0; val id = x.getString("transportId"); if (seenAt == 0L) seenAt = last; ses = x.optString("sessionId")
+                                val can = x.optJSONArray("namespaces")?.toString()?.replace("\\/", "/")?.contains(mN) == true
+                                if (id != tr && (can || last - seenAt > 4000)) { tr = id; send(id, cN, hello()); val first = !ready; ready = true; if (first) upAt = last; note("bersambung"); Log.i("pmday", "tv cast ready")
+                                    main.post { if (g == gen.get() && cast === this) { if (first) unfind(); if (shown == base + at && ids.size > 1 && play) go(1) else show(); music() } } } } } } }
+            } catch (e: Exception) { note("silap ${e.javaClass.simpleName} ${e.message?.take(60) ?: ""}"); fail(if (ready) "lost" else "cast") } }.start() }
+        private fun hello() = JSONObject().put("type", "CONNECT").put("origin", JSONObject()).put("userAgent", "ProMyDay").put("senderInfo", JSONObject().put("sdkType", 2).put("version", "15.605.1.3").put("browserVersion", "44.0.2403.30").put("platform", 4).put("connectionType", 1))
+        private fun ask() = send("receiver-0", rN, JSONObject().put("type", "GET_STATUS").put("requestId", rq.incrementAndGet()))
+        fun show() { if (!ready || over) return; val n = base + at; try { io.execute { try { if (n == base + at && tr.isNotEmpty()) { note("> gambar $n"); send(tr, mN, JSONObject().put("type", "LOAD").put("requestId", rq.incrementAndGet()).put("sessionId", ses).put("autoplay", true)
+            .put("media", JSONObject().put("contentId", "http://$from:${srv?.localPort}/c/$tok/$n.jpg").put("contentType", "image/jpeg").put("streamType", "NONE"))); shown = n } } catch (e: Exception) { note("silap hantar ${e.javaClass.simpleName}"); fail("lost") } } } catch (e: Exception) {} }
         fun quit() { if (over) return; over = true; val r = ready; ready = false; try { io.execute { try { if (r) send("receiver-0", rN, JSONObject().put("type", "STOP").put("sessionId", ses).put("requestId", rq.incrementAndGet())); Thread.sleep(200) } catch (e: Exception) {}; try { sk?.close() } catch (e: Exception) {} }; io.shutdown() } catch (e: Exception) {} }
     }
 }
