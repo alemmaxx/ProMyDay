@@ -354,7 +354,7 @@ class MainActivity : FragmentActivity() {
             getSystemService(ClipboardManager::class.java).setPrimaryClip(d) } }
         @JavascriptInterface fun secure(on: Boolean) { main.post { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) } }
         @JavascriptInterface fun bar(rgb: String) { Regex("(\\d+),(\\d+),(\\d+)").find(rgb)?.destructured?.let { (r, g, b) -> main.post { barColor = Color.rgb(r.toInt(), g.toInt(), b.toInt()); tint() } } }
-        @JavascriptInterface fun get(id: Int, url: String) { Thread { val t = try { val u = Uri.parse(url); require(u.scheme == "https" && u.host in setOf("api.data.gov.my", "raw.githubusercontent.com", "aviationweather.gov")); open(url).inputStream.use { it.readBytes().decodeToString() } } catch (e: Exception) { "" }
+        @JavascriptInterface fun get(id: Int, url: String) { Thread { val t = try { val u = Uri.parse(url); require(u.scheme == "https" && u.host in setOf("api.data.gov.my", "raw.githubusercontent.com", "cdn.jsdelivr.net", "aviationweather.gov")); open(url).inputStream.use { it.readBytes().decodeToString() } } catch (e: Exception) { "" }
             js("onGet($id,${JSONObject.quote(t)})") }.start() }
 
         /* photo of a paper note -> lines of text, top to bottom. The model is inside the app: nothing is sent anywhere. */

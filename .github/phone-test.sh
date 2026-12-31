@@ -67,6 +67,7 @@ adb shell pm grant $P android.permission.READ_MEDIA_IMAGES 2>/dev/null || adb sh
 node .github/page.mjs gal 2>&1 | tee -a $R; pic 6e-picker
 node .github/page.mjs wifi 2>&1 | tee -a $R; pic 6f-wifi
 adb shell pm grant $P android.permission.NEARBY_WIFI_DEVICES; node .github/page.mjs hot 2>&1 | tee -a $R; pic 6g-hot
+node .github/page.mjs awan 2>&1 | tee -a $R
 node .github/page.mjs harga 2>&1 | tee -a $R; pic 6j-harga
 PICS="" node .github/page.mjs tv 2>&1 | tee -a $R; pic 6i-tv; adb logcat -d -s pmday:I | grep ' tv ' | tail -8 | tee -a $R
 node .github/page.mjs join 2>&1 | tee -a $R; pic 6h-join; adb shell input keyevent BACK; sleep 1; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 2; adb logcat -d -s pmday:I | grep 'wf ' | tail -12 | tee -a $R
@@ -103,4 +104,4 @@ adb reboot; adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop s
 say "after restart: $(adb logcat -d -s pmday:I | grep -E 'boot|next2' | tail -2 | xargs)"
 adb shell dumpsys alarm | grep -q "$P" && adb logcat -d -s pmday:I | grep -qE "next2 [0-9]{13}" && say "RESTART OK"
 adb logcat -d -s pmday:* AndroidRuntime:E >> shots/log.txt
-cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SCENE OK" "SONG OK" "LONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "LIST OK" "POLIS OK" "PHOTO OK" "SIRAH OK" "SENAM OK" "MEMORY OK" "GALLERY OK" "PICKER OK" "SAME OK" "WSEND OK" "WHIDE OK" "TVWEB OK" "TVCAST OK" "PRICE OK" "WGET OK" "VIDEO OK" "PDF OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
+cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SCENE OK" "SONG OK" "LONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "LIST OK" "POLIS OK" "PHOTO OK" "SIRAH OK" "SENAM OK" "MEMORY OK" "GALLERY OK" "PICKER OK" "SAME OK" "WSEND OK" "WHIDE OK" "TVWEB OK" "TVCAST OK" "PRICE OK" "CLOUD OK" "WGET OK" "VIDEO OK" "PDF OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
