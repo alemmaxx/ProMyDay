@@ -211,7 +211,7 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
                             else { none = 0; val id = x.getString("transportId"); if (seenAt == 0L) seenAt = last; ses = x.optString("sessionId")
                                 val can = x.optJSONArray("namespaces")?.toString()?.replace("\\/", "/")?.contains(mN) == true
                                 if (id != tr && (can || last - seenAt > 4000)) { tr = id; send(id, cN, hello()); val first = !ready; ready = true; if (first) upAt = last; note("bersambung"); Log.i("pmday", "tv cast ready")
-                                    main.post { if (g == gen.get() && cast === this) { if (first) unfind(); if (shown == base + at && ids.size > 1 && play) go(1) else show(); music() } } } } } } }
+                                    main.post { if (g == gen.get() && cast === this) { if (first) unfind(); if (shown == base + at && ids.size > 1 && play) go(1) else this@TvShare.show(); music()   /* the slideshow's own show(): it also tells the page and starts the clock */  } } } } } } }
             } catch (e: Exception) { note("silap ${e.javaClass.simpleName} ${e.message?.take(60) ?: ""}"); fail(if (ready) "lost" else "cast") } }.start() }
         private fun hello() = JSONObject().put("type", "CONNECT").put("origin", JSONObject()).put("userAgent", "ProMyDay").put("senderInfo", JSONObject().put("sdkType", 2).put("version", "15.605.1.3").put("browserVersion", "44.0.2403.30").put("platform", 4).put("connectionType", 1))
         private fun ask() = send("receiver-0", rN, JSONObject().put("type", "GET_STATUS").put("requestId", rq.incrementAndGet()))
