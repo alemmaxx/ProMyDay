@@ -1,0 +1,25 @@
+name: Harga barang
+
+# Every day after the government's file is out (about noon): shop prices per district, on the branch "harga".
+on:
+  schedule: [{ cron: '35 5 * * *' }, { cron: '35 9 * * *' }]
+  workflow_dispatch: {}
+  push: { branches: [main, harga-uji], paths: ['tools/harga.py', '.github/workflows/harga.yml'] }
+concurrency: { group: harga, cancel-in-progress: false }
+permissions: { contents: write, actions: write }
+jobs:
+  harga:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Keep the schedule alive (GitHub stops it after 60 quiet days)
+        run: gh api -X PUT repos/${{ github.repository }}/actions/workflows/harga.yml/enable || true
+        env: { GH_TOKEN: '${{ github.token }}' }
+      - run: pip install -q pandas pyarrow
+      - run: python3 -u tools/harga.py d 2>&1 | tee log.txt; exit ${PIPESTATUS[0]}
+      - name: Keep it on the branch "harga" (a failed run leaves the old prices alone)
+        if: always()
+        run: |
+          mkdir -p d f; cp log.txt d/; cp log.txt f/; B=harga; if [ "${{ job.status }}" != success ]; then rm -rf d; mv f d; B=harga-fail; fi
+          cd d && git init -q -b out && git config user.name ci && git config user.email ci@users.noreply.github.com && git add . && git commit -qm "Harga barang" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:refs/heads/$B
