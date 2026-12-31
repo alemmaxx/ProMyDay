@@ -96,6 +96,11 @@ class MainActivity : FragmentActivity() {
         if (s.isEmpty() && SystemClock.elapsedRealtime() - galT < 400) try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (e: Exception) {} }
     private val galUri: Uri get() = if (Build.VERSION.SDK_INT >= 29) MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL) else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
     private val galQ = java.util.concurrent.Executors.newFixedThreadPool(2)
+    /* "App Anda": the apps of this phone and their icons. The list stays in the phone */
+    private fun launchers() = packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).filter { it.activityInfo.packageName != packageName }
+    private fun appIcon(p: String): WebResourceResponse { try { val d = packageManager.getApplicationIcon(p); val n = 132; val b = android.graphics.Bitmap.createBitmap(n, n, android.graphics.Bitmap.Config.ARGB_8888); d.setBounds(0, 0, n, n); d.draw(android.graphics.Canvas(b))
+        val o = java.io.ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); b.recycle(); return WebResourceResponse("image/png", null, 200, "OK", mapOf("Cache-Control" to "max-age=86400"), o.toByteArray().inputStream()) }
+        catch (e: Exception) { return WebResourceResponse("text/plain", "utf-8", 404, "Not found", emptyMap(), ByteArray(0).inputStream()) } }
     private fun galFile(path: String): WebResourceResponse? { try { val full = path.startsWith("/gal/f/"); val u = android.content.ContentUris.withAppendedId(galUri, path.substringAfterLast('/').toLong())
             val mime = contentResolver.getType(u) ?: ""
             if (full && mime in setOf("image/jpeg", "image/png", "image/webp", "image/gif")) return WebResourceResponse(mime, null, contentResolver.openInputStream(u))
@@ -158,7 +163,7 @@ class MainActivity : FragmentActivity() {
         w.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false; textZoom = 100; setSupportZoom(false) }
         w.addJavascriptInterface(Native(), "Native")
         w.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest) = if (r.url.host == HOST && r.url.path?.startsWith("/gal/") == true) galFile(r.url.path!!) else if (r.url.host == HOST && r.url.path?.startsWith("/wf/") == true) wfFile(r.url.lastPathSegment ?: "") else assets.shouldInterceptRequest(r.url)
+            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest) = if (r.url.host == HOST && r.url.path?.startsWith("/gal/") == true) galFile(r.url.path!!) else if (r.url.host == HOST && r.url.path?.startsWith("/app/") == true) appIcon(r.url.lastPathSegment ?: "") else if (r.url.host == HOST && r.url.path?.startsWith("/wf/") == true) wfFile(r.url.lastPathSegment ?: "") else assets.shouldInterceptRequest(r.url)
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean { val u = r.url
                 if (u.host == HOST) return false
                 if (u.scheme == "tel") try { startActivity(Intent(Intent.ACTION_DIAL, u)) } catch (e: Exception) {}
@@ -308,6 +313,10 @@ class MainActivity : FragmentActivity() {
             else Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("audio/*", "application/ogg", "application/octet-stream"))) } catch (e: Exception) { songKey = ""; js("onSong(false)") } } }
         @JavascriptInterface fun songPlay(k: String) { main.post { hush(); val f = Song.pick(c, k); try { play = android.media.MediaPlayer().apply { setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
             if (f != null) setDataSource(f.path) else setDataSource(c, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)); setOnCompletionListener { hush(); js("onHush()") }; prepare(); start() } } catch (e: Exception) { hush(); js("onHush()") } } }
+        @JavascriptInterface fun apps() { Thread { val a = org.json.JSONArray(); try { val seen = HashSet<String>(); for (i in launchers()) { val p = i.activityInfo.packageName; if (!seen.add(p)) continue; val x = i.activityInfo.applicationInfo
+            a.put(org.json.JSONObject().put("p", p).put("n", i.loadLabel(packageManager).toString().take(40)).put("c", x.category).put("s", if (x.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0) 1 else 0)) } } catch (e: Exception) { Log.i("pmday", "apps ${e.javaClass.simpleName}") }; js("onApps($a)") }.start() }
+        @JavascriptInterface fun appOpen(p: String): Boolean = try { startActivity(packageManager.getLaunchIntentForPackage(p)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (e: Exception) { false }
+        @JavascriptInterface fun appInfo(p: String) { try { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$p"))) } catch (e: Exception) {} }
         @JavascriptInterface fun site() { main.post { startActivity(Intent(c, SiteActivity::class.java)) } }
         @JavascriptInterface fun songStop() { main.post { hush() } }
         @JavascriptInterface fun inbox(): String { val t = inbox; inbox = ""; return t }
