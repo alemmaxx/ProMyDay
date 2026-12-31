@@ -25,6 +25,7 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -75,6 +76,7 @@
             android:showWhenLocked="true"
             android:taskAffinity=""
             android:turnScreenOn="true" />
+        <service android:name=".ShareService" android:exported="false" android:foregroundServiceType="connectedDevice" />
         <service android:name=".RingService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <receiver android:name=".Fire" android:exported="false" />
         <receiver android:name=".Boot" android:exported="true">
