@@ -15,7 +15,7 @@ if not T: sys.exit('no prices')
 d = pd.concat(T); d['date'] = pd.to_datetime(d['date']).dt.date
 item = pd.read_parquet(SRC + 'lookup_item.parquet'); shop = pd.read_parquet(SRC + 'lookup_premise.parquet').dropna(subset=['premise', 'district', 'state'])
 last = d.date.max(); d = d[d.date > last - D.timedelta(days=DAYS)]
-shop = shop[shop.premise_type.str.contains('Mini|Raya|Runcit|Basah|Hyper|Serbaneka', regex=True)]
+shop = shop[shop.premise_type.str.contains('Mini|Raya|Runcit|Basah|Hyper|Serbaneka|Borong', regex=True)]
 d = d[d.premise_code.isin(shop.premise_code) & (d.price > 0)]
 item = item[(item.item_code > 0) & ~item.item.str.contains(r'\bBABI\b', na=True, regex=True) & item.item_group.str.contains('SEGAR|KERING|BERBUNGKUS|MINUMAN|KEBERSIHAN|BAYI', na=False)]
 d = d[d.item_code.isin(item.item_code)]
@@ -71,7 +71,7 @@ def place(s, x):
 shop['pl'] = [place(a, b) for a, b in zip(shop.state, shop.district)]; key = lambda p: re.sub(r'[^a-z]+', '-', (p[1] + ' ' + p[0]).lower()).strip('-')
 S = {r.premise_code: r for r in shop.itertuples()}; by = {}
 for r in d.itertuples(): by.setdefault(S[r.premise_code].pl, []).append(r)
-KIND = (('Hyper', 'Pasar raya besar'), ('Mini', 'Pasar mini'), ('Raya', 'Pasar raya'), ('Runcit', 'Kedai runcit'), ('Basah', 'Pasar'), ('', 'Kedai'))
+KIND = (('Hyper', 'Pasar raya besar'), ('Mini', 'Pasar mini'), ('Raya', 'Pasar raya'), ('Runcit', 'Kedai runcit'), ('Basah', 'Pasar'), ('Borong', 'Pasar'), ('', 'Kedai'))
 try: import urllib.request; W9 = json.loads(urllib.request.urlopen('https://raw.githubusercontent.com/alemmaxx/ProMyDay/kedai/kedai.json', timeout=60).read())
 except Exception as e: W9 = {}; print('no places', type(e).__name__)
 L = []; big = 0; C = {}

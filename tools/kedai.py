@@ -9,7 +9,7 @@ redo = old.get('_v') != V
 UA = {'User-Agent': 'ProMyDay/1.0 (github.com/alemmaxx/ProMyDay; shop price app)'}; SRC = 'https://storage.data.gov.my/pricecatcher/'; T0 = time.time()
 def get(u, data=None, t=60): return urllib.request.urlopen(urllib.request.Request(u, data=data, headers=UA), timeout=t).read()
 def km(a, b): p = math.pi / 180; x = (b[1] - a[1]) * p * math.cos((a[0] + b[0]) / 2 * p); y = (b[0] - a[0]) * p; return 6371 * math.hypot(x, y)
-shop = pd.read_parquet(SRC + 'lookup_premise.parquet').dropna(subset=['premise', 'district', 'state']); shop = shop[shop.premise_type.str.contains('Mini|Raya|Runcit|Basah|Hyper|Serbaneka', regex=True)]
+shop = pd.read_parquet(SRC + 'lookup_premise.parquet').dropna(subset=['premise', 'district', 'state']); shop = shop[shop.premise_type.str.contains('Mini|Raya|Runcit|Basah|Hyper|Serbaneka|Borong', regex=True)]
 now = D.date.today(); act = set()
 for m in (now.replace(day=1), now.replace(day=1) - D.timedelta(days=1)):
     try: act |= set(pd.read_parquet(f'{SRC}pricecatcher_{m:%Y-%m}.parquet', columns=['premise_code']).premise_code)
