@@ -64,9 +64,9 @@ const step = {
   awan: async () => { const r = await run(`const c=JSON.parse(localStorage['pmd-wx']||'{}'),o=window.onGet,g=u=>new Promise(k=>{window.onGet=(i,t)=>i==987654?k(t):o(i,t);Native.get(987654,u)});const J='https://cdn.jsdelivr.net/gh/alemmaxx/ProMyDay@',a=[];for(const p of ['harga/barang.json','cuaca/cuaca.json','data/solat/hijri.json','main/cuti.json'])a.push((await g(J+p)).length);window.onGet=o;return [c.g,c.l,(c.a||[]).length,JSON.stringify((c.a||[])[0]),a]`); console.log('awan', JSON.stringify(r)); if (r[0] == 1 && r[2] > 3 && r[4].every(n => n > 200)) console.log('CLOUD OK') },
   apps: async () => { console.log(await run(`document.querySelectorAll('dialog[open]').forEach(d=>d.close());await z(300);tap('#hbA');await z(5000);const im=[...document.querySelectorAll('#apX img')];return JSON.stringify({groups:[...document.querySelectorAll('.apD button')].map(b=>b.innerText.replace(/\\n+/g,' ')),icons:im.filter(i=>i.naturalWidth>0).length+'/'+im.length})`)) },
   appgo: async () => { console.log(await run(`const i=document.querySelector('#apQ');i.value='sett';i.dispatchEvent(new Event('input',{bubbles:true}));await z(500);const b=document.querySelector('#apX [data-id="com.android.settings"]');const n=b?.innerText;b?.click();return 'open '+n`)) },
-  home: async () => { console.log('home before', await run(`Native.home(true);return Native.isHome()`)) },
-  home2: async () => { const h = await run(`return Native.isHome()`); console.log('home', h); if (h) console.log('HOMESET OK') },
-  home3: async () => { await run(`Native.home(false);await z(1500);return 1`) },
+  hs1: async () => { console.log('home before', await run(`Native.home(true);return Native.isHome()`)) },
+  hs2: async () => { const h = await run(`return Native.isHome()`); console.log('home', h); if (h) console.log('HOMESET OK') },
+  hs3: async () => { await run(`Native.home(false);await z(1500);return 1`) },
   site: async () => { await run(`document.querySelectorAll('dialog[open]').forEach(d=>d.close());await z(300);tap('#dock [data-id=lagi]');await z(300);tap('#sub [data-id=pro]');return 1`) },
   // slideshow on a TV: once as a TV's browser, once as a Cast stick (a small stand-in for the real one, on this computer)
   tv: async () => { const tls = await import('node:tls'); sh('openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/k.pem -out /tmp/c.pem -days 2 -subj /CN=tv 2>/dev/null'); const got = [], T0 = Date.now(); let stop = 0
