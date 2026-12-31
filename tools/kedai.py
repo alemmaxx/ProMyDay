@@ -3,9 +3,9 @@ how 3 = the shop itself on OpenStreetMap, 2 = its street or area, 1 = only the m
 Each address is asked once and kept, one question a second, as Nominatim's rules ask."""
 import sys, os, re, io, json, math, time, zipfile, urllib.request, urllib.parse, datetime as D
 import pandas as pd
-V = 2      # raise it when the matching below changes: every shop is then looked up again
+V = 3      # raise it when the matching below changes: old answers are then checked again
 out = sys.argv[1]; os.makedirs(out, exist_ok=True); old = json.load(open(sys.argv[2])) if len(sys.argv) > 2 and os.path.exists(sys.argv[2]) else {}
-if old.get('_v') != V: old = {}
+redo = old.get('_v') != V
 UA = {'User-Agent': 'ProMyDay/1.0 (github.com/alemmaxx/ProMyDay; shop price app)'}; SRC = 'https://storage.data.gov.my/pricecatcher/'; T0 = time.time()
 def get(u, data=None, t=60): return urllib.request.urlopen(urllib.request.Request(u, data=data, headers=UA), timeout=t).read()
 def km(a, b): p = math.pi / 180; x = (b[1] - a[1]) * p * math.cos((a[0] + b[0]) / 2 * p); y = (b[0] - a[0]) * p; return 6371 * math.hypot(x, y)
@@ -59,26 +59,28 @@ def ask(q):
     try: r = json.loads(get('https://nominatim.openstreetmap.org/search?' + urllib.parse.urlencode({'q': q, 'format': 'jsonv2', 'limit': 3, 'countrycodes': 'my'}), t=30))
     except Exception as e: print('ask', type(e).__name__); time.sleep(5); return []
     return [((float(x['lat']), float(x['lon'])), x.get('category', '') + '/' + x.get('type', ''), x.get('place_rank', 0)) for x in r]
-R = {}; n = {1: 0, 2: 0, 3: 0, 0: 0}; asked = 0; later = 0; FAR = {}
+R = {}; n = {1: 0, 2: 0, 3: 0, 0: 0}; asked = 0; later = 0; FAR = {}; USED = set()
 shop['first'] = [0 if re.search('Selangor|Kuala|Putra', s) else 1 for s in shop.state]
 for r in shop.sort_values(['first', 'premise_code']).itertuples():
     k = str(r.premise_code); ad = re.sub(r'[\r\n]+', ' ', str(r.address or '')); pc = re.findall(r'\b(\d{5})\b', ad); mid = next((PC[p] for p in reversed(pc) if p in PC), None)
-    if k in old and old[k][2] >= 2: R[k] = old[k]; n[old[k][2]] += 1; continue
+    if not redo and k in old and old[k][2] >= 2: R[k] = old[k]; USED.add(tuple(old[k][:2])); n[old[k][2]] += 1; continue
     name = tok(r.premise); core = [w for w in name if w not in STOP]; where = set(tok(ad)) | set(name); best = None
     chain = bool(core) and core[0] in ('99speedmart', 'lotus', 'kkmart', 'giant', 'econsave', 'mydin', 'aeonbig', 'aeon', 'segi', 'hero', 'tf', 'nsk', 'speedmart')
     if core and mid:
         for p, t, a in OT:
             if core[0] not in t: continue
             d = km(p, mid)
-            if d > 9: continue
+            if d > 9 or (chain and (round(p[0], 4), round(p[1], 4)) in USED): continue      # one point is one branch
             nm = {w for w in core[1:] if w.isdigit()}
             if nm and not nm <= (t | a): continue      # Seksyen 2 is not Seksyen 7
             hit = sum(wt(w) for w in ((t | a) & where) - {core[0]}); full = all(w in t for w in core)
             if chain and hit < .9: continue            # one of many branches: something besides the brand and the town must agree
             sc = hit * 1.5 - d / 6 + (2 if full else 0)
             if best is None or sc > best[0]: best = (sc, p, d)
-    if best and best[0] >= 1.2: R[k] = [round(best[1][0], 4), round(best[1][1], 4), 3]; n[3] += 1; continue
-    got = None
+    if best and best[0] >= 1.2: R[k] = [round(best[1][0], 4), round(best[1][1], 4), 3]; USED.add(tuple(R[k][:2])); n[3] += 1; continue
+    got = None; o = old.get(k)
+    if redo and o and (o[2] == 2 and mid and km(o, mid) < 6 or o[2] == 3 and not chain): R[k] = o; n[o[2]] += 1; continue
+    if redo and o and o[2] >= 2 and mid: R[k] = [round(mid[0], 4), round(mid[1], 4), 1, int(time.time())]; n[1] += 1; continue
     tried = k in old and len(old[k]) > 3 and old[k][3] > time.time() - 60 * 86400
     if not tried and time.time() - T0 > 1200: later += 1; tried = None
     if tried is False:
@@ -88,7 +90,7 @@ for r in shop.sort_values(['first', 'premise_code']).itertuples():
         for q, lv in ((f'{r.premise}, {dist}, {st}', 3), (f'{street}, {pc[-1] if pc else dist}, {st}' if street else '', 2), (f'{area}, {dist}, {st}' if area else '', 2)):
             if not q: continue
             for p, ty, rk in ask(q):
-                if BOX[0] < p[0] < BOX[2] and BOX[1] < p[1] < BOX[3] and (km(p, mid) < 12 if mid else rk >= 16) and rk >= 16: got = [round(p[0], 4), round(p[1], 4), 3 if lv == 3 and re.match('shop|amenity|building', ty) else 2]; break
+                if BOX[0] < p[0] < BOX[2] and BOX[1] < p[1] < BOX[3] and (km(p, mid) < (8 if lv == 3 else 6) if mid else True) and (tuple(round(z, 4) for z in p) not in USED if chain else True) and rk >= 16: got = [round(p[0], 4), round(p[1], 4), 3 if lv == 3 and re.match('shop|amenity|building', ty) else 2]; break
             if got: break
     if got: R[k] = got
     else:
