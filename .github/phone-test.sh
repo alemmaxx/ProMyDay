@@ -95,6 +95,9 @@ for i in 1 2 3 4; do pic 8-enrol$i; for t in "I agree" "More" "Next" "Start" "Co
 for i in $(seq 12); do adb emu finger touch 1; sleep 1; adb emu finger remove; sleep 1; done; pic 8-enrol5; tap "Done"; sleep 1
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; adb emu finger touch 1; sleep 1; adb emu finger remove; sleep 2; node .github/page.mjs bio 2>&1 | tee -a $R; sleep 2; pic 9-finger; adb emu finger touch 1; sleep 1; adb emu finger remove; sleep 3
 node .github/page.mjs bio2 2>&1 | tee -a $R; sleep 2; adb emu finger touch 1; sleep 1; adb emu finger remove; sleep 4; node .github/page.mjs bio3 2>&1 | tee -a $R
+# a locked photo album: the finger locks it, nothing is shown until the finger opens it
+fin() { sleep 2; adb emu finger touch 1; sleep 1; adb emu finger remove; sleep 2; }
+node .github/page.mjs kl1 2>&1 | tee -a $R; fin; node .github/page.mjs kl2 2>&1 | tee -a $R; pic 9-klock; fin; node .github/page.mjs kl3 2>&1 | tee -a $R
 # app lock: a fresh start asks for the phone's lock; the finger opens it, and after a minute away the PIN does too
 opened() { adb logcat -d -s pmday:I | grep -c "lock open"; }; on() { adb logcat -d -s pmday:I | grep -c "lock on"; }
 N0=$(on); O0=$(opened); adb shell input keyevent HOME; sleep 2; adb shell am kill $P; sleep 2; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; pic 10-lock; O1=$(opened)
@@ -112,4 +115,4 @@ adb reboot; adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop s
 say "after restart: $(adb logcat -d -s pmday:I | grep -E 'boot|next2' | tail -2 | xargs)"
 adb shell dumpsys alarm | grep -q "$P" && adb logcat -d -s pmday:I | grep -qE "next2 [0-9]{13}" && say "RESTART OK"
 adb logcat -d -s pmday:* AndroidRuntime:E >> shots/log.txt
-cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SCENE OK" "SONG OK" "LONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "LIST OK" "POLIS OK" "PHOTO OK" "SIRAH OK" "SENAM OK" "MEMORY OK" "GALLERY OK" "PICKER OK" "SAME OK" "WSEND OK" "WHIDE OK" "TVWEB OK" "TVCAST OK" "PRICE OK" "CLOUD OK" "SITE OK" "APPS OK" "TVALBUM OK" "HOMESET OK" "HOME OK" "WGET OK" "VIDEO OK" "PDF OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
+cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SCENE OK" "SONG OK" "LONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "LIST OK" "POLIS OK" "PHOTO OK" "SIRAH OK" "SENAM OK" "MEMORY OK" "GALLERY OK" "PICKER OK" "SAME OK" "WSEND OK" "WHIDE OK" "TVWEB OK" "TVCAST OK" "PRICE OK" "CLOUD OK" "SITE OK" "ALBUMLOCK OK" "APPS OK" "TVALBUM OK" "HOMESET OK" "HOME OK" "WGET OK" "VIDEO OK" "PDF OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}

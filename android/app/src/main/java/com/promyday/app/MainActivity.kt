@@ -141,13 +141,14 @@ class MainActivity : FragmentActivity() {
     private val wf by lazy { WifiShare(this) { js(it) } }
     private val wfPerm = if (Build.VERSION.SDK_INT >= 33) arrayOf("android.permission.NEARBY_WIFI_DEVICES") else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
     private val askWf = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { if (has(wfPerm[0])) wf.host(true) else js("onWf('err','perm')") }
+    private var tvLit = false      // the user wants the screen to stay on while the TV plays
     private fun awake(on: Boolean) { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     private val askNear = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> if (r.values.any { it }) Native().find("onNear") else js("onNear('no',0,0,0)") }
     private var wfQ = ""
     private var sharing = false      // an album is on its way: keep working while the app is not in front
     private val tv by lazy { TvShare(this) { js(it) } }
     private val works = HashSet<String>()
-    private fun share(add: Boolean, who: String = "wf") { if (add) works.add(who) else works.remove(who); awake("wf" in works); val on = works.isNotEmpty(); if (on != sharing) { sharing = on; ShareService.set(this, on); if (!on && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) w.onPause() } }
+    private fun share(add: Boolean, who: String = "wf") { if (add) works.add(who) else works.remove(who); awake("wf" in works || tvLit && "tv" in works); ShareService.tv = "tv" in works && "wf" !in works; val on = works.isNotEmpty(); if (on != sharing) { sharing = on; ShareService.set(this, on); if (!on && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) w.onPause() } }
     private val askWj = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { if (wfQ.isNotEmpty()) wf.join(wfQ); wfQ = "" }   // refused: Android's own search window is used instead
     private fun wfFile(id: String) = wf.get(id).let { b -> WebResourceResponse(if (id == "m") "application/json" else "image/jpeg", if (id == "m") "utf-8" else null, if (b == null) 504 else 200, if (b == null) "Lost" else "OK", mapOf("Cache-Control" to "no-store"), (b ?: ByteArray(0)).inputStream()) }
     @SuppressLint("SetJavaScriptEnabled")
@@ -179,7 +180,7 @@ class MainActivity : FragmentActivity() {
         val assets = WebViewAssetLoader.Builder().addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         w = WebView(this); setContentView(FrameLayout(this).apply { addView(w, -1, -1); addView(cover(), -1, -1) }); if (lockOn()) lock(); w.setBackgroundColor(Color.TRANSPARENT)
         w.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false; textZoom = 100; setSupportZoom(false) }
-        w.addJavascriptInterface(Native(), "Native")
+        w.addJavascriptInterface(Native(), "Native"); w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
         w.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest) = if (r.url.host == HOST && r.url.path?.startsWith("/gal/") == true) galFile(r.url.path!!) else if (r.url.host == HOST && r.url.path?.startsWith("/app/") == true) appIcon(r.url.lastPathSegment ?: "") else if (r.url.host == HOST && r.url.path?.startsWith("/wf/") == true) wfFile(r.url.lastPathSegment ?: "") else assets.shouldInterceptRequest(r.url)
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean { val u = r.url
@@ -244,12 +245,12 @@ class MainActivity : FragmentActivity() {
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!Plan.p(this).getBoolean("lock", false)) }
     private fun lock() { hide(true); tried = 0; Log.i("pmday", "lock on") }
     private fun unlock() = phoneAsk { hide(false); left = 0; Log.i("pmday", "lock open") }
-    private fun phoneAsk(ok: () -> Unit) { if (asking) return; if (!phoneLock()) return ok(); asking = true
+    private fun phoneAsk(title: String = Clock.say(this, "Buka ProMyDay", "Unlock ProMyDay"), ok: () -> Unit) { if (asking) return; if (!phoneLock()) return ok(); asking = true
         fun end() { asking = false; tried = SystemClock.elapsedRealtime() }
         try { BiometricPrompt(this, { main.post(it) }, object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult) { end(); ok() }
                 override fun onAuthenticationError(n: Int, t: CharSequence) { end(); Log.i("pmday", "lock error $n"); if (n == BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL) ok() } })
-            .authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(Clock.say(this, "Buka ProMyDay", "Unlock ProMyDay")).setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL).build())
+            .authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(title).setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL).build())
         } catch (e: Exception) { Log.e("pmday", "lock", e); end() } }
     override fun onPause() { super.onPause(); if (!sharing) w.onPause(); compass.stop(); if (play != null) { hush(); js("onHush()") } }
 
@@ -351,6 +352,10 @@ class MainActivity : FragmentActivity() {
         @JavascriptInterface fun buzz() { main.post { w.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) } }
 
         /* the lock turns itself on after the first setup; turning it off asks for the phone's lock first */
+        @JavascriptInterface fun canLock() = phoneLock()
+        /* a locked photo album: the phone's own fingerprint, face or PIN, every time */
+        @JavascriptInterface fun ask(t: String) { main.post { phoneAsk(t.take(40)) { Log.i("pmday", "ask ok"); js("onAsk()") } } }
+        @JavascriptInterface fun tvLit(on: Boolean) { main.post { tvLit = on; awake("wf" in works || tvLit && "tv" in works) } }
         @JavascriptInterface fun lockInit() { main.post { if (!Plan.p(c).contains("lock")) { Plan.p(c).edit().putBoolean("lock", true).apply(); hide(false) } } }
         @JavascriptInterface fun lockHas() = Plan.p(c).getBoolean("lock", false)
         @JavascriptInterface fun lockCan() = phoneLock()
