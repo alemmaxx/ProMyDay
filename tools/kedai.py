@@ -3,7 +3,9 @@ how 3 = the shop itself on OpenStreetMap, 2 = its street or area, 1 = only the m
 Each address is asked once and kept, one question a second, as Nominatim's rules ask."""
 import sys, os, re, io, json, math, time, zipfile, urllib.request, urllib.parse, datetime as D
 import pandas as pd
+V = 2      # raise it when the matching below changes: every shop is then looked up again
 out = sys.argv[1]; os.makedirs(out, exist_ok=True); old = json.load(open(sys.argv[2])) if len(sys.argv) > 2 and os.path.exists(sys.argv[2]) else {}
+if old.get('_v') != V: old = {}
 UA = {'User-Agent': 'ProMyDay/1.0 (github.com/alemmaxx/ProMyDay; shop price app)'}; SRC = 'https://storage.data.gov.my/pricecatcher/'; T0 = time.time()
 def get(u, data=None, t=60): return urllib.request.urlopen(urllib.request.Request(u, data=data, headers=UA), timeout=t).read()
 def km(a, b): p = math.pi / 180; x = (b[1] - a[1]) * p * math.cos((a[0] + b[0]) / 2 * p); y = (b[0] - a[0]) * p; return 6371 * math.hypot(x, y)
@@ -18,14 +20,28 @@ for l in zipfile.ZipFile(io.BytesIO(get('https://download.geonames.org/export/zi
     f = l.split('\t'); PC.setdefault(f[1], []).append((float(f[9]), float(f[10])))
 PC = {k: (sum(a for a, _ in v) / len(v), sum(b for _, b in v) / len(v)) for k, v in PC.items()}; print('postcodes', len(PC))
 Q = '[out:json][timeout:240];area["ISO3166-1"="MY"][admin_level=2]->.m;(nwr["shop"~"supermarket|convenience|hypermarket|grocery|general|wholesale|department_store|greengrocer|mall"]["name"](area.m);nwr["amenity"="marketplace"]["name"](area.m););out center tags;'
+HOSTS = ('https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter')
+def over(q):
+    for i in range(2):
+        for h in HOSTS:
+            try: return get(h, urllib.parse.urlencode({'data': q}).encode(), 300).decode()
+            except Exception as x: print('overpass', h, type(x).__name__, x); time.sleep(10)
+    return ''
 O = []
-for h in ('https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'):
-    try:
-        for e in json.loads(get(h, urllib.parse.urlencode({'data': Q}).encode(), 300))['elements']:
-            c = e.get('center') or e; O.append(((c['lat'], c['lon']), e['tags']))
-        break
-    except Exception as x: print('overpass', h, type(x).__name__, x)
+for e in json.loads(over(Q) or '{"elements":[]}')['elements']: c = e.get('center') or e; O.append(((c['lat'], c['lon']), e['tags']))
 print('map shops', len(O))
+# the free postcode list is wrong in places (47100 Puchong by 15 km): where the map knows enough addresses with that postcode, their middle is used
+AD = {}
+for l in over('[out:csv(::lat,::lon,"addr:postcode";false;"|")][timeout:280];area["ISO3166-1"="MY"][admin_level=2]->.m;nwr["addr:postcode"](area.m);out center;').splitlines():
+    f = l.split('|')
+    if len(f) == 3 and re.fullmatch(r'\d{5}', f[2]) and f[0]: AD.setdefault(f[2], []).append((float(f[0]), float(f[1])))
+fix = 0
+for k, v in AD.items():
+    if len(v) < 4: continue
+    c = (sorted(a for a, _ in v)[len(v) // 2], sorted(b for _, b in v)[len(v) // 2])
+    if k in PC and km(PC[k], c) > 3: fix += 1
+    PC[k] = c
+print('postcodes on the map', len(AD), 'moved more than 3 km', fix, '47100', PC.get('47100'))
 STOP = set('sdn bhd m the of dan jalan jln taman tmn no lot kedai pasaraya pasar raya mini market mart supermarket hypermarket store enterprise trading runcit cash carry besar basah awam am borong berhad kampung kg bandar sri seri'.split())
 ALIAS = [(r'\b99\s*speed\s*mart\b', '99speedmart'), (r"\btesco( extra)?\b|\blotus'?s?\b", 'lotus'), (r'\bk\s*k\s*(super)?\s*mart\b', 'kkmart'), (r'\baeon\s*big\b', 'aeonbig'), (r'\bmr\.?\s*diy\b', 'mrdiy'), (r'\bseksyen\b|\bsection\b', 'sek')]
 def tok(s):
@@ -33,6 +49,10 @@ def tok(s):
     for a, b in ALIAS: s = re.sub(a, b, s)
     return [w for w in re.split(r'[^a-z0-9]+', s) if w and (len(w) > 1 or w.isdigit())]
 OT = [(p, set(tok(t['name'] + ' ' + t.get('branch', ''))), set(tok(' '.join(t.get(k, '') for k in ('addr:street', 'addr:suburb', 'addr:city', 'addr:place'))))) for p, t in O]
+DF = {}
+for _, t, a in OT:
+    for w in t | a: DF[w] = DF.get(w, 0) + 1
+wt = lambda w: 0 if w in STOP or w == 'sek' else 1 if DF.get(w, 0) < 90 else .15      # a place name that is everywhere says little
 BOX = (0.8, 99.5, 7.5, 119.4)
 def ask(q):
     time.sleep(1.1)
@@ -45,15 +65,19 @@ for r in shop.sort_values(['first', 'premise_code']).itertuples():
     k = str(r.premise_code); ad = re.sub(r'[\r\n]+', ' ', str(r.address or '')); pc = re.findall(r'\b(\d{5})\b', ad); mid = next((PC[p] for p in reversed(pc) if p in PC), None)
     if k in old and old[k][2] >= 2: R[k] = old[k]; n[old[k][2]] += 1; continue
     name = tok(r.premise); core = [w for w in name if w not in STOP]; where = set(tok(ad)) | set(name); best = None
+    chain = bool(core) and core[0] in ('99speedmart', 'lotus', 'kkmart', 'giant', 'econsave', 'mydin', 'aeonbig', 'aeon', 'segi', 'hero', 'tf', 'nsk', 'speedmart')
     if core and mid:
         for p, t, a in OT:
             if core[0] not in t: continue
             d = km(p, mid)
             if d > 9: continue
-            sc = sum(w in t for w in core[1:]) * 2 + len((t | a) & where - STOP) - d / 6 + (2 if all(w in t for w in core) else 0)
+            nm = {w for w in core[1:] if w.isdigit()}
+            if nm and not nm <= (t | a): continue      # Seksyen 2 is not Seksyen 7
+            hit = sum(wt(w) for w in ((t | a) & where) - {core[0]}); full = all(w in t for w in core)
+            if chain and hit < .9: continue            # one of many branches: something besides the brand and the town must agree
+            sc = hit * 1.5 - d / 6 + (2 if full else 0)
             if best is None or sc > best[0]: best = (sc, p, d)
-    chain = core and core[0] in ('99speedmart', 'lotus', 'kkmart', 'giant', 'econsave', 'mydin', 'aeonbig', 'aeon', 'segi', 'hero')
-    if best and best[0] >= (2.6 if chain else 1.8): R[k] = [round(best[1][0], 4), round(best[1][1], 4), 3]; n[3] += 1; continue
+    if best and best[0] >= 1.2: R[k] = [round(best[1][0], 4), round(best[1][1], 4), 3]; n[3] += 1; continue
     got = None
     tried = k in old and len(old[k]) > 3 and old[k][3] > time.time() - 60 * 86400
     if not tried and time.time() - T0 > 1200: later += 1; tried = None
@@ -82,6 +106,9 @@ for k, v in list(R.items()):
 for k, (g, w) in FAR.items():
     if g in mdl: R[k] = [*mdl[g], 1, w]
 open(out + '/later', 'w').write(str(later)); print('left for the next round', later)
-json.dump(R, open(out + '/kedai.json', 'w'), separators=(',', ':')); print('done', len(R), 'of', len(shop), 'by kind', n, 'asked', asked)
+R['_v'] = V
+json.dump(R, open(out + '/kedai.json', 'w'), separators=(',', ':')); print('done', len(R) - 1, 'of', len(shop), 'by kind', n, 'asked', asked)
 for c in list(shop.sample(min(25, len(shop)), random_state=3).itertuples()): print(c.premise, '|', c.address, '|', R.get(str(c.premise_code)))
+for x in shop.itertuples():
+    if re.search(r'(?i)puchong|99 ?speed', f'{x.premise} {x.address}') and 'Selangor' in x.state: print('*', x.premise, '|', str(x.address)[:90], '|', R.get(str(x.premise_code)))
 if len(R) < len(shop) * .5: sys.exit('too little')
