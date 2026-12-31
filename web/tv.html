@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="LANG9"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ProMyDay</title><style>
+html,body{margin:0;height:100%;background:#0b0d12;color:#fff;font-family:system-ui,Roboto,Arial,sans-serif;overflow:hidden}
+#a{position:absolute;top:0;left:0;right:0;bottom:0;text-align:center;padding-top:14vh}
+h1{font-size:44px;margin:0 0 10px}#a p{font-size:26px;margin:0 0 26px;color:#c9cfda}
+input{font-size:56px;width:240px;text-align:center;letter-spacing:12px;padding:12px;border-radius:18px;border:4px solid #444b58;background:#171a21;color:#fff}
+button{display:block;margin:24px auto;font-size:30px;font-weight:700;padding:16px 60px;border:4px solid transparent;border-radius:18px;background:#ffd34d;color:#16181d}
+input:focus,button:focus{outline:none;border-color:#fff}#e{min-height:34px;color:#ffb3b3!important}
+#b{position:absolute;top:0;left:0;right:0;bottom:0;display:none;cursor:none}
+.g{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;background:center/contain no-repeat;-webkit-transition:opacity 1s;transition:opacity 1s}.g.v{opacity:1}
+#t{position:absolute;left:4%;bottom:6%;font-size:40px;font-weight:700;text-shadow:0 2px 12px #000,0 0 3px #000;opacity:0;-webkit-transition:opacity 1s;transition:opacity 1s}#t small{display:block;font-size:26px;font-weight:400;margin-top:6px}
+#q{position:absolute;right:3%;top:4%;font-size:26px;background:rgba(0,0,0,.6);border-radius:14px;padding:10px 18px;display:none}</style></head><body>
+<div id="a"><h1>ProMyDay</h1><p id="l"></p><form id="f"><input id="c" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" autofocus><button id="o"></button></form><p id="e"></p></div>
+<div id="b"><div class="g" id="g0"></div><div class="g" id="g1"></div><div id="t"></div><div id="q"></div></div><audio id="m" loop></audio>
+<script>
+/* old TV browsers: plain ES5 only */
+(function(){var en=document.documentElement.lang=='en',W=en?{l:'Type the 4 numbers shown on the phone',o:'Start',b:'Wrong code. Try again.',x:'Phone not found. Same WiFi?',z:'The slideshow has ended.',p:'Paused'}:{l:'Taip 4 nombor yang keluar di telefon',o:'Mula',b:'Kod salah. Cuba lagi.',x:'Telefon tak dijumpai. WiFi sama?',z:'Slide dah tamat.',p:'Berhenti sekejap'};
+function $(i){return document.getElementById(i)}var K='',I=-1,F=0,M=0,bad=0,T,tt,L=0,on=false;$('l').textContent=W.l;$('o').textContent=W.o;
+function get(u,f){var r=new XMLHttpRequest(),d=0;function z(s,j){if(!d){d=1;f(s,j)}}r.open('GET',u,true);r.timeout=8000;r.onload=function(){var j={};try{j=JSON.parse(r.responseText)}catch(e){}z(r.status,j)};r.onerror=r.ontimeout=function(){z(0,{})};r.send()}
+function end(t){clearTimeout(T);K='';I=-1;M=0;on=false;$('m').pause();$('b').style.display='none';$('a').style.display='block';$('e').textContent=t;$('g0').className=$('g1').className='g';$('c').value='';$('c').focus()}
+function pic(i){var u='/c/'+K+'/'+i+'.jpg',n=++L,m=new Image();m.onload=function(){if(n!=L||!K)return;F=1-F;$('g'+F).style.backgroundImage='url('+u+')';$('g'+F).className='g v';$('g'+(1-F)).className='g'};m.src=u}
+function poll(){var k=K;get('/s/'+k,function(s,j){if(k!=K||!k)return;if(s!=200){if(s==404||++bad>4)return end(W.z)}else{bad=0;
+if(!on){on=true;$('t').textContent=j.t;if(j.d){var q=document.createElement('small');q.textContent=j.d;$('t').appendChild(q)}$('t').style.opacity=1;clearTimeout(tt);tt=setTimeout(function(){$('t').style.opacity=0},7000)}
+if(j.i!=I){I=j.i;pic(I)}$('q').style.display=j.p?'none':'block';$('q').textContent=W.p;var a=$('m');if(j.m!=M){M=j.m;if(M)a.src='/m/'+K+'/'+M;else a.removeAttribute('src')}if(M){if(j.p&&a.paused){var y=a.play();if(y&&y['catch'])y['catch'](function(){})}else if(!j.p&&!a.paused)a.pause()}}
+T=setTimeout(poll,900)})}
+$('f').onsubmit=function(e){e.preventDefault();var c=$('c').value.replace(/\D/g,'');if(c.length!=4){$('c').focus();return false}$('e').textContent='...';var h=document.documentElement,fs=h.requestFullscreen||h.webkitRequestFullscreen;try{var y=fs&&fs.call(h);if(y&&y['catch'])y['catch'](function(){})}catch(x){}
+get('/j?c='+c,function(s,j){if(s!=200||!j.k){$('e').textContent=s==403?W.b:W.x;$('c').value='';$('c').focus();return}K=j.k;bad=0;$('e').textContent='';$('c').blur();$('a').style.display='none';$('b').style.display='block';poll()});return false};
+document.onkeydown=function(e){if(!K)return;var k=e.keyCode,c=k==39||k==417?'next':k==37||k==412?'prev':k==13||k==32||k==415||k==19||k==179?'pause':'';if(c){e.preventDefault();get('/k/'+K+'/'+c,function(){})}}})();
+</script></body></html>

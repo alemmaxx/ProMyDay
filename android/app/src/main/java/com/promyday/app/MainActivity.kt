@@ -139,7 +139,9 @@ class MainActivity : FragmentActivity() {
     private fun awake(on: Boolean) { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     private var wfQ = ""
     private var sharing = false      // an album is on its way: keep working while the app is not in front
-    private fun share(on: Boolean) { awake(on); if (on != sharing) { sharing = on; ShareService.set(this, on); if (!on && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) w.onPause() } }
+    private val tv by lazy { TvShare(this) { js(it) } }
+    private val works = HashSet<String>()
+    private fun share(add: Boolean, who: String = "wf") { if (add) works.add(who) else works.remove(who); awake("wf" in works); val on = works.isNotEmpty(); if (on != sharing) { sharing = on; ShareService.set(this, on); if (!on && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) w.onPause() } }
     private val askWj = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { if (wfQ.isNotEmpty()) wf.join(wfQ); wfQ = "" }   // refused: Android's own search window is used instead
     private fun wfFile(id: String) = wf.get(id).let { b -> WebResourceResponse(if (id == "m") "application/json" else "image/jpeg", if (id == "m") "utf-8" else null, if (b == null) 504 else 200, if (b == null) "Lost" else "OK", mapOf("Cache-Control" to "no-store"), (b ?: ByteArray(0)).inputStream()) }
     @SuppressLint("SetJavaScriptEnabled")
@@ -252,7 +254,7 @@ class MainActivity : FragmentActivity() {
             val t = SystemClock.elapsedRealtime(); if (t - last < 60) return; last = t
             js("onKompas&&onKompas(${"%.1f".format(java.util.Locale.US, (Math.toDegrees(Math.atan2(x, y)) + decl + 720) % 360)},$acc,${ut.toInt()})") }
     }
-    override fun onDestroy() { if (inst == this) inst = null; wf.stop(); share(false); File(cacheDir, "cam").deleteRecursively(); w.destroy(); super.onDestroy() }
+    override fun onDestroy() { if (inst == this) inst = null; wf.stop(); tv.stop(); works.clear(); share(false); File(cacheDir, "cam").deleteRecursively(); w.destroy(); super.onDestroy() }
 
     /* what the screens may ask the phone to do; only our own page inside the app can reach it */
     inner class Native {
@@ -383,6 +385,11 @@ class MainActivity : FragmentActivity() {
                 else contentResolver.query(galUri, arrayOf("_id"), sel, arg, "$sort LIMIT $n OFFSET $from"))?.use { q -> while (q.moveToNext()) a.put(q.getLong(0).toString()) } } catch (e: Exception) { Log.e("pmday", "photos", e) }; js("onGal($a,$key)") } }
         /* memories: a copy in the phone's own gallery (Pictures/ProMyDay/<album>), which stays when the app is removed */
         @JavascriptInterface fun wfHost(direct: Boolean) { main.post { share(true); if (!direct && wf.lan()) wf.host(false) else if (has(wfPerm[0])) wf.host(true) else askWf.launch(wfPerm) } }
+        @JavascriptInterface fun tvOn(j: String) { main.post { share(true, "tv"); tv.start(j) } }
+        @JavascriptInterface fun tvOff() { main.post { share(false, "tv"); tv.stop() } }
+        @JavascriptInterface fun tvCast(k: String) = tv.cast(k)
+        @JavascriptInterface fun tvCmd(k: String) = tv.cmd(k)
+        @JavascriptInterface fun tvPut(r: Int, b64: String) = tv.put(r, b64)
         @JavascriptInterface fun wfPut(r: Int, b64: String) = wf.put(r, b64)
         @JavascriptInterface fun wfJoin(j: String) { main.post { share(true); if (Build.VERSION.SDK_INT >= 29 && j.contains("\"d\":") && !has(wfPerm[0])) { wfQ = j; askWj.launch(wfPerm) } else wf.join(j) } }
         @JavascriptInterface fun wfStop() { main.post { share(false); wfQ = ""; wf.stop() } }
