@@ -39,8 +39,9 @@ def ask(q):
     try: r = json.loads(get('https://nominatim.openstreetmap.org/search?' + urllib.parse.urlencode({'q': q, 'format': 'jsonv2', 'limit': 3, 'countrycodes': 'my'}), t=30))
     except Exception as e: print('ask', type(e).__name__); time.sleep(5); return []
     return [((float(x['lat']), float(x['lon'])), x.get('category', '') + '/' + x.get('type', ''), x.get('place_rank', 0)) for x in r]
-R = {}; n = {1: 0, 2: 0, 3: 0, 0: 0}; asked = 0
-for r in shop.sort_values('premise_code').itertuples():
+R = {}; n = {1: 0, 2: 0, 3: 0, 0: 0}; asked = 0; later = 0; FAR = {}
+shop['first'] = [0 if re.search('Selangor|Kuala|Putra', s) else 1 for s in shop.state]
+for r in shop.sort_values(['first', 'premise_code']).itertuples():
     k = str(r.premise_code); ad = re.sub(r'[\r\n]+', ' ', str(r.address or '')); pc = re.findall(r'\b(\d{5})\b', ad); mid = next((PC[p] for p in reversed(pc) if p in PC), None)
     if k in old and old[k][2] >= 2: R[k] = old[k]; n[old[k][2]] += 1; continue
     name = tok(r.premise); core = [w for w in name if w not in STOP]; where = set(tok(ad)) | set(name); best = None
@@ -54,7 +55,9 @@ for r in shop.sort_values('premise_code').itertuples():
     chain = core and core[0] in ('99speedmart', 'lotus', 'kkmart', 'giant', 'econsave', 'mydin', 'aeonbig', 'aeon', 'segi', 'hero')
     if best and best[0] >= (2.6 if chain else 1.8): R[k] = [round(best[1][0], 4), round(best[1][1], 4), 3]; n[3] += 1; continue
     got = None
-    if time.time() - T0 < 5000 and not (k in old and len(old[k]) > 3 and old[k][3] > time.time() - 60 * 86400):
+    tried = k in old and len(old[k]) > 3 and old[k][3] > time.time() - 60 * 86400
+    if not tried and time.time() - T0 > 1200: later += 1; tried = None
+    if tried is False:
         asked += 1; dist = '' if 'W.P' in r.state else r.district; st = r.state.replace('W.P. ', '')
         parts = [x.strip() for x in ad.split(',') if x.strip()]; street = next((x for x in parts if re.search(r'(?i)\b(jalan|jln|lorong|lrg|persiaran|lebuh)\b', x)), ''); street = re.sub(r'(?i)^.*?\b(?=(jalan|jln|lorong|lrg|persiaran|lebuh)\b)', '', street); street = re.sub(r'(?i)\bjln\b\.?', 'Jalan', street); street = re.sub(r'\b\d{5}\b.*', '', street).strip()
         area = next((re.sub(r'\b\d{5}\b.*', '', x).strip() for x in parts if re.search(r'(?i)\b(taman|tmn|kampung|kg|bandar|seksyen|desa|pekan)\b', x)), '')
@@ -64,9 +67,21 @@ for r in shop.sort_values('premise_code').itertuples():
                 if BOX[0] < p[0] < BOX[2] and BOX[1] < p[1] < BOX[3] and (km(p, mid) < 12 if mid else rk >= 16) and rk >= 16: got = [round(p[0], 4), round(p[1], 4), 3 if lv == 3 and re.match('shop|amenity|building', ty) else 2]; break
             if got: break
     if got: R[k] = got
-    elif mid: R[k] = [round(mid[0], 4), round(mid[1], 4), 1, int(time.time())]
+    else:
+        w = int(old[k][3]) if tried else 0 if tried is None else int(time.time())
+        if mid: R[k] = [round(mid[0], 4), round(mid[1], 4), 1, w]
+        else: FAR[k] = (r.state + r.district, w)
     n[got[2] if got else 1 if mid else 0] += 1
     if asked % 100 == 0 and asked: print(asked, 'asked', n, int(time.time() - T0), 's', flush=True)
+# no postcode in the address: the middle of its district's other shops
+by = {}; S9 = {str(x.premise_code): x.state + x.district for x in shop.itertuples()}
+for k, v in R.items(): by.setdefault(S9[k], []).append(v)
+mdl = {k: (sorted(x[0] for x in v)[len(v) // 2], sorted(x[1] for x in v)[len(v) // 2]) for k, v in by.items()}
+for k, v in list(R.items()):
+    if v[2] == 2 and km(v, mdl[S9[k]]) > 70: R[k] = [*mdl[S9[k]], 1, int(time.time())]
+for k, (g, w) in FAR.items():
+    if g in mdl: R[k] = [*mdl[g], 1, w]
+open(out + '/later', 'w').write(str(later)); print('left for the next round', later)
 json.dump(R, open(out + '/kedai.json', 'w'), separators=(',', ':')); print('done', len(R), 'of', len(shop), 'by kind', n, 'asked', asked)
 for c in list(shop.sample(min(25, len(shop)), random_state=3).itertuples()): print(c.premise, '|', c.address, '|', R.get(str(c.premise_code)))
-if len(R) < len(shop) * .8: sys.exit('too little')
+if len(R) < len(shop) * .5: sys.exit('too little')

@@ -10,7 +10,7 @@ permissions: { contents: write, actions: write }
 jobs:
   kedai:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Keep the schedule alive (GitHub stops it after 60 quiet days)
@@ -23,3 +23,6 @@ jobs:
         run: |
           mkdir -p d f; cp log.txt d/; cp log.txt f/; B=kedai; if [ "${{ job.status }}" != success ]; then rm -rf d; mv f d; B=kedai-fail; fi
           cd d && git init -q -b out && git config user.name ci && git config user.email ci@users.noreply.github.com && git add . && git commit -qm "Lokasi kedai" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:refs/heads/$B
+      - name: Put the places in the price files, and go on with the shops that are left
+        run: gh workflow run harga.yml --ref main; [ "$(cat d/later 2>/dev/null || echo 0)" -gt 0 ] && gh workflow run kedai.yml --ref main || true
+        env: { GH_TOKEN: '${{ github.token }}' }
