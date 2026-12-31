@@ -154,8 +154,26 @@ class MainActivity : FragmentActivity() {
     /* info shared by another person: only handed to the screens, which check it and ask before anything is saved */
     private var inbox = ""
     private fun take(i: Intent?) { val f = i?.data?.encodedFragment ?: return; if (i.action == Intent.ACTION_VIEW && f.length <= 20_001 && Regex("[012][A-Za-z0-9_-]{4,}").matches(f)) { inbox = f; Log.i("pmday", "inbox ${f.length}") } }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); take(intent); if (inbox.isNotEmpty()) js("onInbox&&onInbox()") }
-    override fun onCreate(s: Bundle?) { super.onCreate(s); inst = this
+    /* home screen: the alias is switched on only while ProMyDay is the phone's home app */
+    private val homeAlias by lazy { android.content.ComponentName(this, "com.promyday.app.HomeScreen") }
+    private fun homeSet() = packageManager.getComponentEnabledSetting(homeAlias) == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+    private fun homeSet(on: Boolean) = packageManager.setComponentEnabledSetting(homeAlias, if (on) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+    private val homeGo get() = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    private fun isHome() = homeSet() && (if (Build.VERSION.SDK_INT >= 29) getSystemService(android.app.role.RoleManager::class.java).isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
+        else packageManager.resolveActivity(homeGo, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName == packageName)
+    private var homeAt = 0L
+    private val askHome = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { val quick = SystemClock.elapsedRealtime() - homeAt < 900; Log.i("pmday", "home asked ${isHome()} $quick"); homeAt = 0; if (!isHome() && quick) homePage() }
+    private fun homePage() { homeAt = SystemClock.elapsedRealtime(); try { startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS)) } catch (e: Exception) { homeAt = 0 } }
+    private fun homeOn() { homeSet(true); homeAt = SystemClock.elapsedRealtime()
+        try { if (Build.VERSION.SDK_INT >= 29) askHome.launch(getSystemService(android.app.role.RoleManager::class.java).createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME)) else homePage() } catch (e: Exception) { homePage() } }
+    private fun homeOff() { homeSet(false); try { startActivity(homeGo) } catch (e: Exception) {}; js("onHome&&onHome()") }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); if (intent.hasCategory(Intent.CATEGORY_HOME)) js("goHome&&goHome()"); take(intent); if (inbox.isNotEmpty()) js("onInbox&&onInbox()") }
+    override fun onCreate(s: Bundle?) { super.onCreate(s)
+        /* the home screen lives in a task of its own: never two copies at once, both would write the same data */
+        inst?.takeIf { it !== this && !it.isFinishing && !it.isDestroyed }?.let { old ->
+            if (isHome() && !intent.hasCategory(Intent.CATEGORY_HOME) && old.intent.hasCategory(Intent.CATEGORY_HOME)) { old.take(intent); if (old.inbox.isNotEmpty()) old.js("onInbox&&onInbox()"); startActivity(homeGo); Log.i("pmday", "home one"); finish(); return }
+            old.finishAndRemoveTask() }
+        inst = this
         if (s == null && 0 == intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) take(intent)
         if (0 != applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) WebView.setWebContentsDebuggingEnabled(true)
         val assets = WebViewAssetLoader.Builder().addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this)).build()
@@ -194,7 +212,7 @@ class MainActivity : FragmentActivity() {
     override fun onStart() { super.onStart(); val away = SystemClock.elapsedRealtime() - left
         if (left > 0 && lockOn() && away > (if (pick != null || saving != null || songKey.isNotEmpty()) 600_000 else 60_000)) lock() }
     override fun onStop() { super.onStop(); if (!locked) left = SystemClock.elapsedRealtime() }
-    override fun onResume() { super.onResume(); w.onResume(); back(); if (locked && SystemClock.elapsedRealtime() - tried > 1500) unlock() }
+    override fun onResume() { super.onResume(); w.onResume(); back(); if (SystemClock.elapsedRealtime() - homeAt > 1500 && homeSet() && !isHome()) { homeSet(false); Log.i("pmday", "home off") }; js("onHome&&onHome()"); if (locked && SystemClock.elapsedRealtime() - tried > 1500) unlock() }
 
     /* app lock: the phone's own lock (fingerprint, face, PIN, pattern or password). It covers the page, so nothing half-typed is lost */
     private lateinit var shade: View
@@ -203,7 +221,7 @@ class MainActivity : FragmentActivity() {
     private var left = 0L
     private var tried = 0L
     private fun phoneLock() = getSystemService(KeyguardManager::class.java).isDeviceSecure
-    private fun lockOn() = Plan.p(this).getBoolean("lock", false) && phoneLock()
+    private fun lockOn() = Plan.p(this).getBoolean("lock", false) && phoneLock() && !isHome()
     private lateinit var art: android.widget.ImageView
     private var night: Boolean? = null
     private var barColor = Color.rgb(15, 92, 184)
@@ -260,7 +278,7 @@ class MainActivity : FragmentActivity() {
             val t = SystemClock.elapsedRealtime(); if (t - last < 60) return; last = t
             js("onKompas&&onKompas(${"%.1f".format(java.util.Locale.US, (Math.toDegrees(Math.atan2(x, y)) + decl + 720) % 360)},$acc,${ut.toInt()})") }
     }
-    override fun onDestroy() { if (inst == this) inst = null; wf.stop(); tv.stop(); works.clear(); share(false); File(cacheDir, "cam").deleteRecursively(); w.destroy(); super.onDestroy() }
+    override fun onDestroy() { if (!::w.isInitialized) return super.onDestroy(); if (inst == this) inst = null; wf.stop(); tv.stop(); works.clear(); share(false); File(cacheDir, "cam").deleteRecursively(); w.destroy(); super.onDestroy() }
 
     /* what the screens may ask the phone to do; only our own page inside the app can reach it */
     inner class Native {
@@ -313,6 +331,8 @@ class MainActivity : FragmentActivity() {
             else Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("audio/*", "application/ogg", "application/octet-stream"))) } catch (e: Exception) { songKey = ""; js("onSong(false)") } } }
         @JavascriptInterface fun songPlay(k: String) { main.post { hush(); val f = Song.pick(c, k); try { play = android.media.MediaPlayer().apply { setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
             if (f != null) setDataSource(f.path) else setDataSource(c, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)); setOnCompletionListener { hush(); js("onHush()") }; prepare(); start() } } catch (e: Exception) { hush(); js("onHush()") } } }
+        @JavascriptInterface fun isHome() = this@MainActivity.isHome()
+        @JavascriptInterface fun home(on: Boolean) { main.post { if (on) homeOn() else homeOff() } }
         @JavascriptInterface fun apps() { Thread { val a = org.json.JSONArray(); try { val seen = HashSet<String>(); for (i in launchers()) { val p = i.activityInfo.packageName; if (!seen.add(p)) continue; val x = i.activityInfo.applicationInfo
             a.put(org.json.JSONObject().put("p", p).put("n", i.loadLabel(packageManager).toString().take(40)).put("c", x.category).put("s", if (x.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0) 1 else 0)) } } catch (e: Exception) { Log.i("pmday", "apps ${e.javaClass.simpleName}") }; js("onApps($a)") }.start() }
         @JavascriptInterface fun appOpen(p: String): Boolean = try { startActivity(packageManager.getLaunchIntentForPackage(p)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (e: Exception) { false }
@@ -402,6 +422,7 @@ class MainActivity : FragmentActivity() {
         /* memories: a copy in the phone's own gallery (Pictures/ProMyDay/<album>), which stays when the app is removed */
         @JavascriptInterface fun wfHost(direct: Boolean) { main.post { share(true); if (!direct && wf.lan()) wf.host(false) else if (has(wfPerm[0])) wf.host(true) else askWf.launch(wfPerm) } }
         @JavascriptInterface fun tvOn(j: String) { main.post { share(true, "tv"); tv.start(j) } }
+        @JavascriptInterface fun tvAlb(j: String) = tv.album(j)
         @JavascriptInterface fun tvOff() { main.post { share(false, "tv"); tv.stop() } }
         @JavascriptInterface fun tvCast(k: String) = tv.cast(k)
         @JavascriptInterface fun tvCmd(k: String) = tv.cmd(k)

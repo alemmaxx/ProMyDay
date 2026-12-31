@@ -14,12 +14,12 @@ input:focus,button:focus{outline:none;border-color:#fff}#e{min-height:34px;color
 <script>
 /* old TV browsers: plain ES5 only */
 (function(){var en=document.documentElement.lang=='en',W=en?{l:'Type the 4 numbers shown on the phone',o:'Start',b:'Wrong code. Try again.',x:'Phone not found. Same WiFi?',z:'The slideshow has ended.',p:'Paused'}:{l:'Taip 4 nombor yang keluar di telefon',o:'Mula',b:'Kod salah. Cuba lagi.',x:'Telefon tak dijumpai. WiFi sama?',z:'Slide dah tamat.',p:'Berhenti sekejap'};
-function $(i){return document.getElementById(i)}var K='',I=-1,F=0,M=0,bad=0,T,tt,L=0,on=false;$('l').textContent=W.l;$('o').textContent=W.o;
+function $(i){return document.getElementById(i)}var K='',B=-1,I=-1,F=0,M=0,bad=0,T,tt,L=0,on=false;$('l').textContent=W.l;$('o').textContent=W.o;
 function get(u,f){var r=new XMLHttpRequest(),d=0;function z(s,j){if(!d){d=1;f(s,j)}}r.open('GET',u,true);r.timeout=8000;r.onload=function(){var j={};try{j=JSON.parse(r.responseText)}catch(e){}z(r.status,j)};r.onerror=r.ontimeout=function(){z(0,{})};r.send()}
 function end(t){clearTimeout(T);K='';I=-1;M=0;on=false;$('m').pause();$('b').style.display='none';$('a').style.display='block';$('e').textContent=t;$('g0').className=$('g1').className='g';$('c').value='';$('c').focus()}
 function pic(i){var u='/c/'+K+'/'+i+'.jpg',n=++L,m=new Image();m.onload=function(){if(n!=L||!K)return;F=1-F;$('g'+F).style.backgroundImage='url('+u+')';$('g'+F).className='g v';$('g'+(1-F)).className='g'};m.src=u}
 function poll(){var k=K;get('/s/'+k,function(s,j){if(k!=K||!k)return;if(s!=200){if(s==404||++bad>4)return end(W.z)}else{bad=0;
-if(!on){on=true;$('t').textContent=j.t;if(j.d){var q=document.createElement('small');q.textContent=j.d;$('t').appendChild(q)}$('t').style.opacity=1;clearTimeout(tt);tt=setTimeout(function(){$('t').style.opacity=0},7000)}
+if(!on||j.b!=B){on=true;B=j.b;$('t').textContent=j.t;if(j.d){var q=document.createElement('small');q.textContent=j.d;$('t').appendChild(q)}$('t').style.opacity=1;clearTimeout(tt);tt=setTimeout(function(){$('t').style.opacity=0},7000)}
 if(j.i!=I){I=j.i;pic(I)}$('q').style.display=j.p?'none':'block';$('q').textContent=W.p;var a=$('m');if(j.m!=M){M=j.m;if(M)a.src='/m/'+K+'/'+M;else a.removeAttribute('src')}if(M){if(j.p&&a.paused){var y=a.play();if(y&&y['catch'])y['catch'](function(){})}else if(!j.p&&!a.paused)a.pause()}}
 T=setTimeout(poll,900)})}
 $('f').onsubmit=function(e){e.preventDefault();var c=$('c').value.replace(/\D/g,'');if(c.length!=4){$('c').focus();return false}$('e').textContent='...';var h=document.documentElement,fs=h.requestFullscreen||h.webkitRequestFullscreen;try{var y=fs&&fs.call(h);if(y&&y['catch'])y['catch'](function(){})}catch(x){}

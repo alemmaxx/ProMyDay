@@ -48,7 +48,7 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
     private val wm = c.applicationContext.getSystemService(WifiManager::class.java)
     private val rnd = SecureRandom()
     private val gen = AtomicInteger()
-    @Volatile private var ids = emptyList<String>(); @Volatile private var at = 0; @Volatile private var play = true; @Volatile private var sec = 8
+    @Volatile private var ids = emptyList<String>(); @Volatile private var at = 0; @Volatile private var play = true; @Volatile private var sec = 8; @Volatile private var base = 0   // base: picture numbers keep growing when the album changes, so a TV never shows an old one
     private var title = ""; private var sub = ""
     @Volatile private var code = ""; @Volatile private var tok = ""; private val wrong = AtomicInteger()
     private var srv: ServerSocket? = null
@@ -66,7 +66,7 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
     fun start(t: String) { stop(); val g = gen.get()
         val j = try { JSONObject(t) } catch (e: Exception) { return }
         ids = j.getJSONArray("p").let { a -> (0 until a.length()).map { a.getString(it) } }.filter { Regex("[A-Za-z0-9_]{1,40}").matches(it) }; if (ids.isEmpty()) return
-        at = j.optInt("i").coerceIn(0, ids.size - 1); sec = j.optInt("s", 8).coerceIn(3, 120); title = j.optString("n"); sub = j.optString("d"); play = true
+        base = 0; at = j.optInt("i").coerceIn(0, ids.size - 1); sec = j.optInt("s", 8).coerceIn(3, 120); title = j.optString("n"); sub = j.optString("d"); play = true
         val me = ip() ?: return say("err", "'off'")
         code = rs(4, "0123456789"); tok = rs(20, "abcdefghijkmnpqrstuvwxyz23456789"); wrong.set(0); seen = 0
         val s = (8090..8094).firstNotNullOfOrNull { try { ServerSocket(it) } catch (e: Exception) { null } } ?: return say("err", "'off'"); srv = s
@@ -74,6 +74,11 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
         try { lock = c.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "promyday:tv").apply { acquire(6 * 3600_000L) }
             @Suppress("DEPRECATION") run { wl = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "promyday:tv").apply { acquire() } } } catch (e: Exception) {}
         say("ready", JSONObject().put("a", "$me:${s.localPort}").put("c", code).toString()); find(g) }
+    /* another album on the same TV: nothing is disconnected */
+    fun album(t: String) { main.post { if (tok.isEmpty()) return@post; val j = try { JSONObject(t) } catch (e: Exception) { return@post }
+        val n = j.optJSONArray("p")?.let { a -> (0 until a.length()).map { a.getString(it) } }?.filter { Regex("[A-Za-z0-9_]{1,40}").matches(it) }.orEmpty(); if (n.isEmpty()) return@post
+        synchronized(pos) { base += ids.size; at = 0; ids = n; title = j.optString("n"); sub = j.optString("d") }; play = true; music(); show(); Log.i("pmday", "tv album ${n.size}") } }
+    private val pos = Any()
     fun stop() { gen.incrementAndGet(); main.removeCallbacks(tick); unfind(); cast?.quit(); cast = null; music(); try { srv?.close() } catch (e: Exception) {}; srv = null; tok = ""; code = ""; ids = emptyList()
         try { lock?.release() } catch (e: Exception) {}; lock = null; try { wl?.release() } catch (e: Exception) {}; wl = null
         wait.values.forEach { it.offer(ByteArray(0)) }; synchronized(kept) { kept.clear() } }
@@ -117,9 +122,9 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
                 if (ok) { seen = System.currentTimeMillis(); main.post { arm(); tell() } } else Thread.sleep(700); text(if (ok) 200 else 403, "application/json", if (ok) "{\"k\":\"$tok\"}" else "{}") }
             !mine -> text(404, "text/plain", "")
             u[0] == "s" -> { val old = seen; seen = System.currentTimeMillis(); if (seen - old > 15_000) main.post { tell() }
-                text(200, "application/json", JSONObject().put("i", at).put("n", ids.size).put("p", play).put("t", title).put("d", sub).put("m", if (Song.has(c, "tv")) ver else 0).toString()) }
+                text(200, "application/json", synchronized(pos) { JSONObject().put("i", base + at).put("b", base).put("n", ids.size).put("p", play).put("t", title).put("d", sub).put("m", if (Song.has(c, "tv")) ver else 0).toString() }) }
             u[0] == "k" -> { u.getOrNull(2)?.takeIf { x -> x in setOf("next", "prev", "pause") }?.let { x -> cmd(x) }; text(200, "application/json", "{}") }
-            u[0] == "c" -> { val id = u.getOrNull(2)?.substringBefore('.')?.toIntOrNull()?.let { n -> ids.getOrNull(n) }; val b = if (id == null) ByteArray(0) else pic(id)
+            u[0] == "c" -> { val id = u.getOrNull(2)?.substringBefore('.')?.toIntOrNull()?.let { n -> synchronized(pos) { ids.getOrNull(n - base) } }; val b = if (id == null) ByteArray(0) else pic(id)
                 if (b.isEmpty()) text(404, "text/plain", "") else { head(o, 200, "image/jpeg", b.size.toLong()); if (body) o.write(b); o.flush() } }
             u[0] == "m" && Song.has(c, "tv") -> { val f = Song.file(c, "tv"); val n = f.length(); val rg = ln.firstOrNull { x -> x.startsWith("range:", true) }?.let { x -> Regex("bytes=(\\d+)-(\\d*)").find(x) }
                 val a = rg?.groupValues?.get(1)?.toLongOrNull() ?: 0L; val z = (rg?.groupValues?.get(2)?.toLongOrNull() ?: (n - 1)).coerceAtMost(n - 1); if (a > z) return@use head(o, 416, "audio/mpeg", 0)
@@ -188,7 +193,7 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
                                 Log.i("pmday", "tv cast ready"); main.post { if (g == gen.get()) { unfind(); show(); music() } } }
                             else if (ready && l != null && x == null || ready && ns == rN && l == null) return@Thread fail("gone") } } }
             } catch (e: Exception) { Log.i("pmday", "tv cast ${e.javaClass.simpleName}"); fail(if (ready) "lost" else "cast") } }.start() }
-        fun show() { if (!ready || over) return; val n = at; try { io.execute { try { if (n == at) send(tr, mN, JSONObject().put("type", "LOAD").put("requestId", rq.incrementAndGet()).put("sessionId", ses).put("autoplay", true)
+        fun show() { if (!ready || over) return; val n = base + at; try { io.execute { try { if (n == base + at) send(tr, mN, JSONObject().put("type", "LOAD").put("requestId", rq.incrementAndGet()).put("sessionId", ses).put("autoplay", true)
             .put("media", JSONObject().put("contentId", "http://$from:${srv?.localPort}/c/$tok/$n.jpg").put("contentType", "image/jpeg").put("streamType", "NONE"))) } catch (e: Exception) { fail("lost") } } } catch (e: Exception) {} }
         fun quit() { if (over) return; over = true; val r = ready; ready = false; try { io.execute { try { if (r) send("receiver-0", rN, JSONObject().put("type", "STOP").put("sessionId", ses).put("requestId", rq.incrementAndGet())); Thread.sleep(200) } catch (e: Exception) {}; try { sk?.close() } catch (e: Exception) {} }; io.shutdown() } catch (e: Exception) {} }
     }
