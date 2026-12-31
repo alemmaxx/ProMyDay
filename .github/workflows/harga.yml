@@ -4,7 +4,7 @@ name: Harga barang
 on:
   schedule: [{ cron: '35 5 * * *' }, { cron: '35 9 * * *' }]
   workflow_dispatch: {}
-  push: { branches: [main, harga-uji], paths: ['tools/harga.py', '.github/workflows/harga.yml'] }
+  push: { branches: [main], paths: ['tools/harga.py', '.github/workflows/harga.yml'] }
 concurrency: { group: harga, cancel-in-progress: false }
 permissions: { contents: write, actions: write }
 jobs:
