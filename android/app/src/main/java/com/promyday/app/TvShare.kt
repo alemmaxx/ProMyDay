@@ -156,6 +156,9 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
                     say("dev", JSONArray(devs.map { JSONArray(listOf(it.key, it.value.name)) }).toString()) } }; done() } }) } catch (e: Exception) { done() } }
 
     /* ---- show on one Cast TV ---- */
+    /* a WiFi without internet is not the phone's main network: without this the call to the TV would leave by mobile data */
+    @Suppress("DEPRECATION") private fun wifi(a: InetAddress) = try { val m = c.getSystemService(android.net.ConnectivityManager::class.java)
+        m.allNetworks.firstOrNull { n -> m.getLinkProperties(n)?.let { l -> l.interfaceName?.matches(Regex("(wlan|swlan|eth).*")) == true && l.routes.any { x -> !x.isDefaultRoute && x.matches(a) } } == true } } catch (e: Exception) { null }
     fun cast(k: String) { main.post { if (tok.isEmpty()) return@post
         val d = devs[k] ?: Regex("((?:10|127|172|192)(?:\\.\\d{1,3}){3}):(\\d{2,5})").matchEntire(k)?.let { Dev(InetAddress.getByName(it.groupValues[1]), it.groupValues[2].toInt(), "TV") } ?: return@post say("err", "'cast'")
         cast?.quit(); cast = Cast(d.a, d.port, d.name, gen.get()).also { it.begin() } } }
@@ -174,12 +177,12 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
             while (p < b.size) { val h = v(); if (h and 7 == 0) v() else if (h and 7 == 2) { val n = v(); if (h shr 3 == 4) ns = String(b, p, n); if (h shr 3 == 6) t = String(b, p, n); p += n } else break }; return ns to t }
         private fun fail(why: String) { if (over) return; over = true; ready = false; try { sk?.close() } catch (e: Exception) {}; io.shutdown(); Log.i("pmday", "tv cast end $why"); main.post { if (cast === this) { cast = null; music(); if (g == gen.get()) say("err", "'$why'") } } }
         @SuppressLint("CustomX509TrustManager", "TrustAllX509TrustManager") private val any = object : X509TrustManager { override fun checkClientTrusted(x: Array<X509Certificate>, t: String) {}; override fun checkServerTrusted(x: Array<X509Certificate>, t: String) {}; override fun getAcceptedIssuers() = emptyArray<X509Certificate>() }
-        fun begin() { Thread { try { val raw = Socket(); raw.connect(InetSocketAddress(a, port), 6000)
+        fun begin() { Thread { try { val raw = Socket(); wifi(a)?.bindSocket(raw); raw.connect(InetSocketAddress(a, port), 8000)
                 val s = SSLContext.getInstance("TLS").apply { init(null, arrayOf(any), rnd) }.socketFactory.createSocket(raw, a.hostAddress, port, true); sk = s; s.soTimeout = 5000; from = (raw.localAddress as? Inet4Address)?.hostAddress ?: ip() ?: ""
                 out = DataOutputStream(s.getOutputStream().buffered()); val i = DataInputStream(s.getInputStream().buffered())
                 send("receiver-0", cN, JSONObject().put("type", "CONNECT").put("origin", JSONObject())); send("receiver-0", rN, JSONObject().put("type", "LAUNCH").put("appId", app).put("requestId", rq.incrementAndGet()))
                 var last = System.currentTimeMillis(); val t0 = last
-                while (!over) { val now = System.currentTimeMillis(); if (now - last > 20_000) throw SocketTimeoutException(); if (!ready && now - t0 > 25_000) throw SocketTimeoutException()
+                while (!over) { val now = System.currentTimeMillis(); if (now - last > 20_000) throw SocketTimeoutException(); if (!ready && now - t0 > 45_000) throw SocketTimeoutException()
                     val n = try { i.mark(4); i.readInt() } catch (e: SocketTimeoutException) { try { i.reset() } catch (x: Exception) {}; send("receiver-0", hN, JSONObject().put("type", "PING")); continue }
                     require(n in 1..1_000_000); val b = ByteArray(n); s.soTimeout = 15_000; i.readFully(b); s.soTimeout = 5000; last = System.currentTimeMillis(); val (ns, t) = read(b); if (t.isEmpty()) continue; val j = JSONObject(t)
                     when (j.optString("type")) {
