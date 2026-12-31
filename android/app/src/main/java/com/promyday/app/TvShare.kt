@@ -89,7 +89,7 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
 
     /* ---- the slideshow itself ---- */
     private val live get() = cast?.ready == true || System.currentTimeMillis() - seen < 15_000
-    private val tick: Runnable = Runnable { if (play && live && ids.size > 1) go(1) else arm() }
+    private val tick: Runnable = Runnable { if (play && live && ids.size > 1) go(1) else { arm(); if (!live && cast == null) tell() } }   // a TV browser that was closed
     private fun arm() { main.removeCallbacks(tick); if (tok.isNotEmpty()) main.postDelayed(tick, sec * 1000L) }
     private fun go(d: Int) { val n = ids.size; if (n == 0) return; at = ((at + d) % n + n) % n; show() }
     private fun show() { arm(); cast?.show(); tell(); val g = gen.get(); val nx = ids.getOrNull((at + 1) % ids.size) ?: return; Thread { if (g == gen.get()) pic(nx) }.start() }
