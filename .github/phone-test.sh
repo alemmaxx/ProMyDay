@@ -71,13 +71,13 @@ node .github/page.mjs awan 2>&1 | tee -a $R
 adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION; node .github/page.mjs harga 2>&1 | tee -a $R; pic 6j-harga
 PICS="" node .github/page.mjs tv 2>&1 | tee -a $R; pic 6i-tv; adb logcat -d -s pmday:I | grep ' tv ' | tail -8 | tee -a $R
 node .github/page.mjs apps 2>&1 | tee -a $R; sleep 2; pic 6l-apps; node .github/page.mjs appgo 2>&1 | tee -a $R; sleep 5; TOP=$(adb shell dumpsys activity activities | grep -m1 topResumedActivity | xargs); say "app: $TOP"; echo "$TOP" | grep -q com.android.settings && say "APPS OK"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 2
-# "App Anda" as a widget on the phone's own home screen: added by the button, an app opens from it
-node .github/page.mjs box1 2>&1 | tee -a $R; sleep 4; pic 6o-box; tap "Add to home screen"; sleep 1; tap "Add automatically"; sleep 3; adb shell input keyevent HOME; sleep 4
-seen() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -q "$1"; }
-seen 'text="App Anda"' || { adb shell input swipe 900 1000 100 1000 200; sleep 2; }; pic 6p-box; BN=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep "$P:id/n0" | head -1 | sed 's/.* text="\([^"]*\)".*/\1/'); seen 'text="App Anda"' && BN=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep "$P:id/n0" | head -1 | sed 's/.* text="\([^"]*\)".*/\1/'); say "box first app: $BN"; tap "$BN"; sleep 4
-adb logcat -d -s pmday | grep -o "box open.*" | tail -1 | tee -a $R | grep -q "box open" && say "BOX OK"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3; node .github/page.mjs box2 2>&1 | tee -a $R
-# ProMyDay as the home screen: Home opens it, one copy only, and it can be given back
 top1() { adb shell dumpsys activity activities | grep -m1 topResumedActivity | xargs; }
+# "App Anda" as a small icon on the phone's own home screen: added by the button, an app opens from it
+node .github/page.mjs box1 2>&1 | tee -a $R; sleep 4; pic 6o-box; tap "Add to home screen"; sleep 1; tap "Add automatically"; sleep 3; adb shell input keyevent HOME; sleep 4
+seen() { adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -q "$1"; }
+seen 'text="App Anda"' || { adb shell input swipe 900 1000 100 1000 200; sleep 2; }; pic 6p-box; tap "App Anda"; sleep 4; pic 6q-box; TOP=$(top1); say "box: $TOP"; tap "Sembang"; sleep 2; pic 6r-box; tap "Contacts"; sleep 4
+adb logcat -d -s pmday | grep -o "box open.*" | tail -1 | tee -a $R | grep -q "box open" && echo "$TOP" | grep -q BoxActivity && say "BOX OK"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3; node .github/page.mjs box2 2>&1 | tee -a $R
+# ProMyDay as the home screen: Home opens it, one copy only, and it can be given back
 node .github/page.mjs hs1 2>&1 | tee -a $R; sleep 4; pic 6m-home; tap "ProMyDay"; sleep 1; tap "Set as default"; sleep 5; node .github/page.mjs hs2 2>&1 | tee -a $R
 adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 2; adb shell input keyevent HOME; sleep 6; H1=$(top1); pic 6n-home; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 5; H2=$(top1); HN=$(adb shell dumpsys activity activities | grep -E "Hist +#" | grep -c "$P/")
 node .github/page.mjs hs3 2>&1 | tee -a $R; sleep 4; H3=$(top1); say "home: $H1 | $H2 | copies $HN | after: $H3"; echo "$H1$H2" | grep -q "$P.*$P" && [ "$HN" = 1 ] && ! echo "$H3" | grep -q "$P" && say "HOME OK"

@@ -321,11 +321,10 @@ class MainActivity : FragmentActivity() {
             if (ps.isEmpty()) { left = 1; return end(null) }
             for (p in ps) try { LocationManagerCompat.getCurrentLocation(lm, p, stop, { main.post(it) }) { end(it) } } catch (e: Exception) { Log.e("pmday", "loc $p", e); end(null) }
             main.postDelayed({ if (!done) { left = 1; end(null); stop.cancel() } }, 20_000) }
-        @JavascriptInterface fun box(j: String) = Box.save(c, j)
-        @JavascriptInterface fun boxOn() = Box.on(c)
+        @JavascriptInterface fun box(j: String) { Box.save(c, j); BoxActivity.ready(c) }
+        @JavascriptInterface fun boxOn() = BoxActivity.pinned(c)
         @JavascriptInterface fun boxUsed() = Box.take(c)
-        @JavascriptInterface fun boxPin(): Boolean { val m = android.appwidget.AppWidgetManager.getInstance(c); if (!m.isRequestPinAppWidgetSupported) return false
-            main.post { try { m.requestPinAppWidget(ComponentName(c, AppsWidget::class.java), null, null) } catch (e: Exception) {} }; return true }
+        @JavascriptInterface fun boxPin() = BoxActivity.pin(c)
         @JavascriptInterface fun pin() { main.post { android.appwidget.AppWidgetManager.getInstance(c).requestPinAppWidget(ComponentName(c, Widget::class.java), null, null) } }
         @JavascriptInterface fun takeDone() = Plan.takeDone(c)
 
