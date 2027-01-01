@@ -16,7 +16,8 @@ Z = {  # written from the official JAKIM zone names (solat/zon.json)
  'SBH05':'Kudat|Kota Marudu|Pitas','SBH03':'Lahad Datu|Kunak|Semporna','SBH08':'Keningau|Tambunan|Nabawan',
  'SWK08':'Kuching|Bau|Lundu','SWK01':'Limbang|Lawas','SWK06':'Lubok Antu|Sri Aman|Betong|Saratok|Pusa|Kabong','SWK02':'Miri|Marudi|Subis|Beluru|Telang Usan','SWK03':'Belaga|Tatau|Sebauh|Bintulu',
  'SWK05':'Sarikei|Matu|Julau|Daro|Maradong|Pakan|Tanjung Manis','SWK07':'Serian|Simunjan|Samarahan|Asajaya|Tebedu','SWK04':'Sibu|Mukah|Dalat|Song|Kanowit|Kapit|Selangau|Bukit Mabong',
- 'SGR01':'Gombak|Petaling|Sepang|Ulu Langat|Ulu Selangor','SGR03':'Klang|Kuala Langat','SGR02':'Kuala Selangor|Sabak Bernam',
+ # Selangor: one zone per district since 1 Jan 2027; SLG0x in the app is JAKIM's new SGR0x (see solat.py)
+ 'SLG01':'Ulu Selangor','SLG02':'Gombak','SLG03':'Petaling','SLG04':'Ulu Langat','SLG05':'Sepang','SLG06':'Sabak Bernam','SLG07':'Kuala Selangor','SLG08':'Klang','SLG09':'Kuala Langat',
  'TRG02':'Besut|Setiu','TRG04':'Dungun|Kemaman','TRG03':'Hulu Terengganu','TRG01':'Kuala Terengganu|Marang|Kuala Nerus','WLY01':'W.P. Kuala Lumpur|W.P. Putrajaya','WLY02':'W.P. Labuan'}
 D2Z = {d: z for z, s in Z.items() for d in s.split('|')}
 NAME = {'Cameron Highlands':'Tanah Tinggi Cameron','Larut Dan Matang':'Larut, Matang Dan Selama','Ulu Langat':'Hulu Langat','Ulu Selangor':'Hulu Selangor','Maradong':'Meradong','Kecil Lojing':'Gua Musang','W.P. Kuala Lumpur':'Kuala Lumpur','W.P. Putrajaya':'Putrajaya','W.P. Labuan':'Labuan'}

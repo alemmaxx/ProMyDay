@@ -44,6 +44,11 @@ def community(z):
     return d
 
 zones = get("https://api.waktusolat.app/zones")
+# Selangor has one zone per district since 1 Jan 2027 and JAKIM gave the old codes SGR01-03 new meanings. The app calls them SLG01-09,
+# so a phone that still says "SGR03 = Klang" can never read Petaling's times by mistake.
+SEL = {"SGR01": "Hulu Selangor", "SGR02": "Gombak", "SGR03": "Petaling", "SGR04": "Hulu Langat", "SGR05": "Sepang", "SGR06": "Sabak Bernam", "SGR07": "Kuala Selangor", "SGR08": "Klang", "SGR09": "Kuala Langat"}
+assert {q["jakimCode"]: q["daerah"] for q in zones if q["jakimCode"][:3] == "SGR"} == SEL, "Selangor zones changed again"
+name = lambda z: z.replace("SGR", "SLG")
 print(len(zones), "zones", zones[0]); assert len(zones) > 50
 official = True; ok = []; n = (E - S).days + 1
 for q in zones:
@@ -57,13 +62,19 @@ for q in zones:
     rows = [d.get(S + D.timedelta(i), "") for i in range(n)]; rows = [x if x and good(x) else "" for x in rows]
     while rows and not rows[-1]: rows.pop()
     if rows and rows[(T - S).days if (T - S).days < len(rows) else -1]:
-        json.dump({"z": z, "s": S.isoformat(), "src": src, "d": rows}, open(f"{out}/{z}.json", "w"), separators=(",", ":")); ok.append(z)
+        json.dump({"z": name(z), "s": S.isoformat(), "src": src, "d": rows}, open(f"{out}/{name(z)}.json", "w"), separators=(",", ":")); ok.append(z)
     print(z, src, len(rows), "days, empty", rows.count(""), "today", d.get(T)); time.sleep(.3)
 zones = [q for q in zones if q["jakimCode"] in ok]
-json.dump(sorted([[q["jakimCode"], q["negeri"] + ": " + q["daerah"]] for q in zones], key=lambda x: x[1]), open(out + "/zon.json", "w"), ensure_ascii=False, separators=(",", ":"))
+json.dump(sorted([[name(q["jakimCode"]), q["negeri"] + ": " + q["daerah"]] for q in zones], key=lambda x: x[1]), open(out + "/zon.json", "w"), ensure_ascii=False, separators=(",", ":"))
+# versions of the app from before the change still ask for the three old zones: give each the district most people there live in
+for old, new in (("SGR01", "SLG03"), ("SGR02", "SLG07"), ("SGR03", "SLG08")): json.dump({**json.load(open(f"{out}/{new}.json")), "z": old}, open(f"{out}/{old}.json", "w"), separators=(",", ":"))
+# the Mufti's own 2027 timetable (PDF), a few days of three districts
+for z, g, x in (("SLG03", "2027-01-01", "060407181319164219162031"), ("SLG05", "2027-01-01", "060307171319164219172031"), ("SLG07", "2027-01-01", "060607191320164319172032"), ("SLG03", "2027-07-01", "055307081320164519282043"), ("SLG05", "2027-07-01", "055307081319164519272042"), ("SLG07", "2027-07-01", "055407081321164719302045")):
+    b = json.load(open(f"{out}/{z}.json")); i = (D.date.fromisoformat(g) - D.date.fromisoformat(b["s"])).days
+    if 0 <= i < len(b["d"]): print("mufti", z, g, b["d"][i], "OK" if b["d"][i] == x else "DIFFERENT " + x); assert b["d"][i] == x
 try:
-    a = json.load(open(out + "/SGR01.json")); print("SGR01 to", S + D.timedelta(len(a["d"]) - 1), a["src"])
-    j = get(f"https://api.waktusolat.app/v2/solat/SGR01?year={T.year}&month={T.month}"); p = next(p for p in j["prayers"] if int(p["day"]) == T.day)
+    a = json.load(open(out + "/SLG03.json")); print("SLG03 to", S + D.timedelta(len(a["d"]) - 1), a["src"])
+    j = get(f"https://api.waktusolat.app/v2/solat/SGR03?year={T.year}&month={T.month}"); p = next(p for p in j["prayers"] if int(p["day"]) == T.day)
     print("second source today:", "".join(D.datetime.fromtimestamp(p[k], MY).strftime("%H%M") for k in ("fajr", "syuruk", "dhuhr", "asr", "maghrib", "isha")), "file:", a["d"][(T - S).days])
 except Exception as e: print("compare", repr(e))
 starts = [[HIJ[g], g.isoformat()] for g in sorted(HIJ) if re.fullmatch(r"\d{4}-\d\d-01", HIJ[g])]
@@ -80,4 +91,4 @@ try:
 except Exception as e: print("weather", repr(e))
 json.dump(sorted(loc.items(), key=lambda x: x[1]), open(out + "/lokasi.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print(len(ok), "zones saved,", len(loc), "districts")
-sys.exit(0 if len(ok) > 50 and "SGR01" in ok and len(a["d"]) > (T - S).days + 3 else 1)
+sys.exit(0 if len(ok) > 50 and "SGR03" in ok and len(a["d"]) > (T - S).days + 3 else 1)
