@@ -44,11 +44,13 @@ def community(z):
     return d
 
 zones = get("https://api.waktusolat.app/zones")
-# Selangor has one zone per district since 1 Jan 2027 and JAKIM gave the old codes SGR01-03 new meanings. The app calls them SLG01-09,
-# so a phone that still says "SGR03 = Klang" can never read Petaling's times by mistake.
-SEL = {"SGR01": "Hulu Selangor", "SGR02": "Gombak", "SGR03": "Petaling", "SGR04": "Hulu Langat", "SGR05": "Sepang", "SGR06": "Sabak Bernam", "SGR07": "Kuala Selangor", "SGR08": "Klang", "SGR09": "Kuala Langat"}
-assert {q["jakimCode"]: q["daerah"] for q in zones if q["jakimCode"][:3] == "SGR"} == SEL, "Selangor zones changed again"
-name = lambda z: z.replace("SGR", "SLG")
+# Since 1 Jan 2027 Selangor has nine zones and Sarawak twelve, and JAKIM gave the old codes new meanings (SWK08 was Kuching, now Sibu).
+# The app calls them SLG.. and SRK.., so a phone that still holds an old code can never read another district's times by mistake.
+name = lambda z: z.replace("SGR", "SLG").replace("SWK", "SRK")
+# the zone names this app was made for: when JAKIM changes them again, stop here and keep the times we have until tools/daerah.py is checked
+names = "\n".join(sorted(f'{q["jakimCode"]} {q["daerah"]}' for q in zones)) + "\n"
+known = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "zon.txt")).read()
+if names != known: print("ZONES CHANGED", sorted(set(names.split("\n")) ^ set(known.split("\n")))); sys.exit(1)
 print(len(zones), "zones", zones[0]); assert len(zones) > 50
 official = True; ok = []; n = (E - S).days + 1
 for q in zones:
@@ -66,8 +68,8 @@ for q in zones:
     print(z, src, len(rows), "days, empty", rows.count(""), "today", d.get(T)); time.sleep(.3)
 zones = [q for q in zones if q["jakimCode"] in ok]
 json.dump(sorted([[name(q["jakimCode"]), q["negeri"] + ": " + q["daerah"]] for q in zones], key=lambda x: x[1]), open(out + "/zon.json", "w"), ensure_ascii=False, separators=(",", ":"))
-# versions of the app from before the change still ask for the three old zones: give each the district most people there live in
-for old, new in (("SGR01", "SLG03"), ("SGR02", "SLG07"), ("SGR03", "SLG08")): json.dump({**json.load(open(f"{out}/{new}.json")), "z": old}, open(f"{out}/{old}.json", "w"), separators=(",", ":"))
+# versions of the app from before the change still ask for the old zones: give each the district most people there live in
+for old, new in (("SGR01", "SLG03"), ("SGR02", "SLG07"), ("SGR03", "SLG08"), ("SWK01", "SRK03"), ("SWK02", "SRK05"), ("SWK03", "SRK06"), ("SWK04", "SRK08"), ("SWK05", "SRK09"), ("SWK06", "SRK10"), ("SWK07", "SRK11"), ("SWK08", "SRK12"), ("SWK09", "SRK02")): json.dump({**json.load(open(f"{out}/{new}.json")), "z": old}, open(f"{out}/{old}.json", "w"), separators=(",", ":"))
 # the Mufti's own 2027 timetable (PDF), a few days of three districts
 for z, g, x in (("SLG03", "2027-01-01", "060407181319164219162031"), ("SLG05", "2027-01-01", "060307171319164219172031"), ("SLG07", "2027-01-01", "060607191320164319172032"), ("SLG03", "2027-07-01", "055307081320164519282043"), ("SLG05", "2027-07-01", "055307081319164519272042"), ("SLG07", "2027-07-01", "055407081321164719302045")):
     b = json.load(open(f"{out}/{z}.json")); i = (D.date.fromisoformat(g) - D.date.fromisoformat(b["s"])).days

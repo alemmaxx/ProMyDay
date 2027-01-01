@@ -14,8 +14,8 @@ Z = {  # written from the official JAKIM zone names (solat/zon.json)
  'PLS01':'Perlis','PNG01':'Seberang Perai Tengah|Seberang Perai Utara|Seberang Perai Selatan|Timur Laut|Barat Daya',
  'SBH01':'Sandakan|Kinabatangan','SBH04':'Tawau|Kalabakan','SBH09':'Beaufort|Kuala Penyu|Sipitang|Tenom','SBH02':'Beluran|Telupid|Tongod','SBH07':'Kota Kinabalu|Ranau|Kota Belud|Tuaran|Penampang|Papar|Putatan',
  'SBH05':'Kudat|Kota Marudu|Pitas','SBH03':'Lahad Datu|Kunak|Semporna','SBH08':'Keningau|Tambunan|Nabawan',
- 'SWK08':'Kuching|Bau|Lundu','SWK01':'Limbang|Lawas','SWK06':'Lubok Antu|Sri Aman|Betong|Saratok|Pusa|Kabong','SWK02':'Miri|Marudi|Subis|Beluru|Telang Usan','SWK03':'Belaga|Tatau|Sebauh|Bintulu',
- 'SWK05':'Sarikei|Matu|Julau|Daro|Maradong|Pakan|Tanjung Manis','SWK07':'Serian|Simunjan|Samarahan|Asajaya|Tebedu','SWK04':'Sibu|Mukah|Dalat|Song|Kanowit|Kapit|Selangau|Bukit Mabong',
+ # Sarawak: twelve zones since 1 Jan 2027; SRK0x in the app is JAKIM's new SWK0x (SRK01 Bario and SRK02 Merapok are smaller than a district)
+ 'SRK03':'Limbang|Lawas','SRK04':'Belaga','SRK05':'Miri|Marudi|Subis|Beluru|Telang Usan','SRK06':'Bintulu|Tatau|Sebauh','SRK07':'Kapit|Song|Bukit Mabong','SRK08':'Sibu|Mukah|Dalat|Kanowit|Selangau','SRK09':'Sarikei|Matu|Julau|Daro|Maradong|Pakan|Tanjung Manis','SRK10':'Lubok Antu|Sri Aman|Betong|Saratok|Pusa|Kabong','SRK11':'Serian|Simunjan|Samarahan|Asajaya|Tebedu','SRK12':'Kuching|Bau|Lundu',
  # Selangor: one zone per district since 1 Jan 2027; SLG0x in the app is JAKIM's new SGR0x (see solat.py)
  'SLG01':'Ulu Selangor','SLG02':'Gombak','SLG03':'Petaling','SLG04':'Ulu Langat','SLG05':'Sepang','SLG06':'Sabak Bernam','SLG07':'Kuala Selangor','SLG08':'Klang','SLG09':'Kuala Langat',
  'TRG02':'Besut|Setiu','TRG04':'Dungun|Kemaman','TRG03':'Hulu Terengganu','TRG01':'Kuala Terengganu|Marang|Kuala Nerus','WLY01':'W.P. Kuala Lumpur|W.P. Putrajaya','WLY02':'W.P. Labuan'}
