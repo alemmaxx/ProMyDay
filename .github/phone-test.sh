@@ -71,6 +71,11 @@ node .github/page.mjs awan 2>&1 | tee -a $R
 adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION; node .github/page.mjs harga 2>&1 | tee -a $R; pic 6j-harga
 PICS="" node .github/page.mjs tv 2>&1 | tee -a $R; pic 6i-tv; adb logcat -d -s pmday:I | grep ' tv ' | tail -8 | tee -a $R
 node .github/page.mjs apps 2>&1 | tee -a $R; sleep 2; pic 6l-apps; node .github/page.mjs appgo 2>&1 | tee -a $R; sleep 5; TOP=$(adb shell dumpsys activity activities | grep -m1 topResumedActivity | xargs); say "app: $TOP"; echo "$TOP" | grep -q com.android.settings && say "APPS OK"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 2
+# "App Anda" as a widget on the phone's own home screen: added by the button, an app opens from it
+node .github/page.mjs box1 2>&1 | tee -a $R; sleep 4; pic 6o-box; tap "Add to home screen"; sleep 1; tap "Add automatically"; sleep 3; adb shell input keyevent HOME; sleep 4
+seen() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -q "$1"; }
+seen 'text="App Anda"' || { adb shell input swipe 900 1000 100 1000 200; sleep 2; }; pic 6p-box; BN=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep "$P:id/n0" | head -1 | sed 's/.* text="\([^"]*\)".*/\1/'); seen 'text="App Anda"' && BN=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep "$P:id/n0" | head -1 | sed 's/.* text="\([^"]*\)".*/\1/'); say "box first app: $BN"; tap "$BN"; sleep 4
+adb logcat -d -s pmday | grep -o "box open.*" | tail -1 | tee -a $R | grep -q "box open" && say "BOX OK"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3; node .github/page.mjs box2 2>&1 | tee -a $R
 # ProMyDay as the home screen: Home opens it, one copy only, and it can be given back
 top1() { adb shell dumpsys activity activities | grep -m1 topResumedActivity | xargs; }
 node .github/page.mjs hs1 2>&1 | tee -a $R; sleep 4; pic 6m-home; tap "ProMyDay"; sleep 1; tap "Set as default"; sleep 5; node .github/page.mjs hs2 2>&1 | tee -a $R
@@ -115,4 +120,4 @@ adb reboot; adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop s
 say "after restart: $(adb logcat -d -s pmday:I | grep -E 'boot|next2' | tail -2 | xargs)"
 adb shell dumpsys alarm | grep -q "$P" && adb logcat -d -s pmday:I | grep -qE "next2 [0-9]{13}" && say "RESTART OK"
 adb logcat -d -s pmday:* AndroidRuntime:E >> shots/log.txt
-cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SCENE OK" "SONG OK" "LONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "LIST OK" "POLIS OK" "PHOTO OK" "SIRAH OK" "SENAM OK" "MEMORY OK" "GALLERY OK" "PICKER OK" "SAME OK" "WSEND OK" "WHIDE OK" "TVWEB OK" "TVCAST OK" "PRICE OK" "CLOUD OK" "SITE OK" "ALBUMLOCK OK" "APPS OK" "TVALBUM OK" "HOMESET OK" "HOME OK" "WGET OK" "VIDEO OK" "PDF OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
+cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SCENE OK" "SONG OK" "LONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "LIST OK" "POLIS OK" "PHOTO OK" "SIRAH OK" "SENAM OK" "MEMORY OK" "GALLERY OK" "PICKER OK" "SAME OK" "WSEND OK" "WHIDE OK" "TVWEB OK" "TVCAST OK" "PRICE OK" "CLOUD OK" "SITE OK" "ALBUMLOCK OK" "APPS OK" "BOX OK" "BOXUSE OK" "TVALBUM OK" "HOMESET OK" "HOME OK" "WGET OK" "VIDEO OK" "PDF OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
