@@ -14,6 +14,26 @@ import android.util.Base64
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
+import android.app.Activity
+import android.app.Dialog
+import android.app.Presentation
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.hardware.display.DisplayManager
+import android.provider.Settings
+import android.util.TypedValue
+import android.view.Display
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.TextView
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -71,38 +91,72 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
         val j = try { JSONObject(t) } catch (e: Exception) { return }
         ids = j.getJSONArray("p").let { a -> (0 until a.length()).map { a.getString(it) } }.filter { Regex("[A-Za-z0-9_]{1,40}").matches(it) }; if (ids.isEmpty()) return
         base = 0; shown = -1; at = j.optInt("i").coerceIn(0, ids.size - 1); sec = j.optInt("s", 8).coerceIn(3, 120); title = j.optString("n"); sub = j.optString("d"); play = true
-        val me = ip() ?: return say("err", "'off'")
+        val me = ip()
         code = rs(4, "0123456789"); tok = rs(20, "abcdefghijkmnpqrstuvwxyz23456789"); wrong.set(0); seen = 0
+        fill(); if (me == null) return say("err", "'off'")          // screen sharing still works: it makes its own link to the TV
         val s = (8090..8094).firstNotNullOfOrNull { try { ServerSocket(it) } catch (e: Exception) { null } } ?: return say("err", "'off'"); srv = s
         Thread { val pool = Executors.newFixedThreadPool(8); try { while (true) { val k = s.accept(); pool.execute { try { serve(k) } catch (e: Exception) { Log.i("pmday", "tv serve ${e.javaClass.simpleName}") } } } } catch (e: Exception) {}; pool.shutdown() }.start()
         try { lock = c.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "promyday:tv").apply { acquire(6 * 3600_000L) }
             @Suppress("DEPRECATION") run { wl = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "promyday:tv").apply { acquire() } } } catch (e: Exception) {}
-        say("ready", JSONObject().put("a", "$me:${s.localPort}").put("c", code).toString()); find(g); fill() }
+        say("ready", JSONObject().put("a", "$me:${s.localPort}").put("c", code).toString()); find(g) }
     /* another album on the same TV: nothing is disconnected */
     fun album(t: String) { main.post { if (tok.isEmpty()) return@post; val j = try { JSONObject(t) } catch (e: Exception) { return@post }
         val n = j.optJSONArray("p")?.let { a -> (0 until a.length()).map { a.getString(it) } }?.filter { Regex("[A-Za-z0-9_]{1,40}").matches(it) }.orEmpty(); if (n.isEmpty()) return@post
         synchronized(pos) { base += ids.size; at = 0; ids = n; title = j.optString("n"); sub = j.optString("d") }; fill(); play = true; music(); show(); Log.i("pmday", "tv album ${n.size}") } }
     private val pos = Any()
-    fun stop() { gen.incrementAndGet(); main.removeCallbacks(tick); unfind(); cast?.quit(); cast = null; music(); try { srv?.close() } catch (e: Exception) {}; srv = null; tok = ""; code = ""; ids = emptyList()
+    fun stop() { gen.incrementAndGet(); main.removeCallbacks(tick); unfind(); cast?.quit(); cast = null; noScreen(); music(); try { srv?.close() } catch (e: Exception) {}; srv = null; tok = ""; code = ""; ids = emptyList()
         try { lock?.release() } catch (e: Exception) {}; lock = null; try { wl?.release() } catch (e: Exception) {}; wl = null
         wait.values.forEach { it.offer(ByteArray(0)) }; synchronized(kept) { kept.clear() }; last = null; main.removeCallbacks(again); round.incrementAndGet(); io9.execute { box9.deleteRecursively() } }
 
     /* ---- the slideshow itself ---- */
-    private val live get() = cast?.ready == true || System.currentTimeMillis() - seen < 15_000
+    private val live get() = cast?.ready == true || scr != null || System.currentTimeMillis() - seen < 15_000
     private val tick: Runnable = Runnable { if (play && live && ids.size > 1) go(1) else { arm(); if (!live && cast == null) tell() } }   // a TV browser that was closed
     private fun arm() { main.removeCallbacks(tick); if (tok.isNotEmpty()) main.postDelayed(tick, sec * 1000L) }
     private fun go(d: Int) { val n = ids.size; if (n == 0) return; at = ((at + d) % n + n) % n; show() }
-    private fun show() { arm(); cast?.show(); tell(); val g = gen.get(); val nx = ids.getOrNull((at + 1) % ids.size) ?: return; Thread { if (g == gen.get()) pic(nx) }.start() }
-    private fun tell() { say("at", JSONObject().put("i", at).put("p", play).put("s", sec).put("on", cast?.takeIf { it.ready }?.name ?: "").put("web", System.currentTimeMillis() - seen < 15_000).toString()) }
+    private fun show() { arm(); cast?.show(); scr?.put(); tell(); val g = gen.get(); val nx = ids.getOrNull((at + 1) % ids.size) ?: return; Thread { if (g == gen.get()) pic(nx) }.start() }
+    private fun tell() { say("at", JSONObject().put("i", at).put("p", play).put("s", sec).put("on", cast?.takeIf { it.ready }?.name ?: scr?.name ?: "").put("sc", scr != null).put("web", System.currentTimeMillis() - seen < 15_000).toString()) }
     fun cmd(k: String) { main.post { if (tok.isEmpty()) return@post
         when { k == "next" -> go(1); k == "prev" -> go(-1); Regex("g\\d{1,5}").matches(k) -> { at = k.drop(1).toInt().coerceIn(0, ids.size - 1); show() } k == "pause" -> { play = !play; arm(); tell(); music() }
             k == "song" -> { mp?.let { try { it.release() } catch (e: Exception) {} }; mp = null; music(); ver++ }
+            k == "scr" -> screen(true); k == "scrx" -> noScreen(); k == "full" -> full()
             k == "find" -> find(gen.get()); k.startsWith("s") && k.drop(1).toIntOrNull() != null -> { sec = k.drop(1).toInt().coerceIn(3, 120); arm(); tell() } } } }
     @Volatile private var ver = 1
     /* with Cast the TV can only show pictures, so the song plays on the phone; a TV browser plays the song itself */
-    private fun music() { val on = cast?.ready == true && Song.has(c, "tv")
+    private fun music() { val on = (cast?.ready == true || scr != null) && Song.has(c, "tv")
         try { if (!on) { mp?.release(); mp = null } else { if (mp == null) mp = MediaPlayer().apply { setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()); setDataSource(Song.file(c, "tv").path); isLooping = true; prepare() }
             if (play) mp?.start() else if (mp?.isPlaying == true) mp?.pause() } } catch (e: Exception) { Log.i("pmday", "tv song ${e.javaClass.simpleName}"); mp = null } }
+
+    /* ---- the TV as a second screen (Miracast, "screen sharing"): the phone's own casting makes the link, then the photos alone fill the TV and the phone keeps the controls ---- */
+    var lit: (Boolean) -> Unit = {}          // the phone must stay awake: screen off ends this kind of link
+    private val dm = c.getSystemService(DisplayManager::class.java); private var scr: Show? = null; private var want = false; private val art = Executors.newSingleThreadExecutor()
+    private val ear = object : DisplayManager.DisplayListener { override fun onDisplayAdded(i: Int) { note("skrin $i ada"); main.postDelayed({ look() }, 500) }; override fun onDisplayChanged(i: Int) {}
+        override fun onDisplayRemoved(i: Int) { val s = scr; if (s != null && s.id == i) { note("skrin $i hilang"); noScreen(); music(); say("err", "'gone'") } } }
+    private fun second() = (dm.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).toList() + dm.displays).firstOrNull { it.displayId != Display.DEFAULT_DISPLAY }
+    private fun screen(ask: Boolean) { if (!want) { want = true; dm.registerDisplayListener(ear, main) }; if (look() || !ask) return
+        for (a in listOf(Settings.ACTION_CAST_SETTINGS, "android.settings.WIFI_DISPLAY_SETTINGS", Settings.ACTION_WIRELESS_SETTINGS)) try { c.startActivity(Intent(a)); note("buka $a"); return } catch (e: Exception) {} }
+    /* called when a display appears and every time the user comes back to the app */
+    fun look(): Boolean { if (!want || scr != null || tok.isEmpty() || !front) return scr != null; val d = second() ?: return false
+        return try { begin(Show(Presentation(c, d), d.displayId, d.name.take(40))); true } catch (e: Exception) { note("skrin gagal ${e.javaClass.simpleName}"); false } }
+    var front = true
+    private fun full() { if (scr != null) return; (c as? Activity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        try { begin(Show(Dialog(c, android.R.style.Theme_Black_NoTitleBar_Fullscreen), -1, Clock.say(c, "Skrin telefon", "Phone screen"))) } catch (e: Exception) { noScreen() } }
+    private fun begin(s: Show) { cast?.quit(); cast = null; main.removeCallbacks(again); unfind(); s.open(); scr = s; lit(true); note("skrin ${s.id} main"); show(); music() }
+    private fun noScreen() { if (want) { want = false; dm.unregisterDisplayListener(ear) }; val s = scr ?: return; scr = null; lit(false); try { s.box.dismiss() } catch (e: Exception) {}; if (s.id < 0) (c as? Activity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+    private inner class Show(val box: Dialog, val id: Int, val name: String) {
+        private val a = ImageView(box.context); private val b = ImageView(box.context); private val t = TextView(box.context); private var top = a; private var told = ""
+        fun open() { val f = FrameLayout(box.context).apply { setBackgroundColor(Color.BLACK) }; for (v in listOf(a, b)) { v.scaleType = ImageView.ScaleType.FIT_CENTER; f.addView(v, FrameLayout.LayoutParams(-1, -1)) }
+            val p = box.context.resources.displayMetrics.heightPixels / 18; t.setTextColor(Color.WHITE); t.setTypeface(Typeface.DEFAULT_BOLD); t.setTextSize(TypedValue.COMPLEX_UNIT_PX, p * 1.1f); t.setPadding(p, p, p, p); t.setShadowLayer(p / 3f, 0f, 2f, Color.BLACK); f.addView(t, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START))
+            box.setContentView(f); box.setCanceledOnTouchOutside(false); box.window?.apply { setBackgroundDrawable(ColorDrawable(Color.BLACK)); addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+            if (id < 0) { @Suppress("DEPRECATION") f.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                f.setOnTouchListener { v, e -> if (e.action == MotionEvent.ACTION_UP) go(if (e.x < v.width / 3) -1 else 1); true }
+                box.setOnCancelListener { if (scr === this) { noScreen(); music(); tell() } } } else box.setCancelable(false)
+            box.show() }
+        fun put() { val n = base + at; val k = ids.getOrNull(at) ?: return; art.execute { if (scr !== this || n != base + at) return@execute; val d = pic(k); if (d.isEmpty()) return@execute
+            val m = box.context.resources.displayMetrics; val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeByteArray(d, 0, d.size, o); var s = 1; while (o.outWidth / (s * 2) >= m.widthPixels || o.outHeight / (s * 2) >= m.heightPixels) s *= 2
+            val q = try { BitmapFactory.decodeByteArray(d, 0, d.size, BitmapFactory.Options().apply { inSampleSize = s }) } catch (e: Throwable) { null } ?: return@execute
+            main.post { if (scr !== this || n != base + at) return@post; val nw = if (top === a) b else a; val old = top; top = nw; nw.animate().cancel(); old.animate().cancel(); nw.setImageBitmap(q); nw.alpha = 0f; nw.bringToFront(); t.bringToFront(); nw.animate().alpha(1f).setDuration(600).withEndAction { if (top === nw) old.setImageDrawable(null) }.start()
+                Log.i("pmday", "tv skrin gambar $n"); if (told != title) { told = title; t.text = title; t.animate().cancel(); t.alpha = 1f; t.animate().alpha(0f).setStartDelay(4000).setDuration(800).start() } } } }
+    }
 
     /* pictures live in the page's own storage: ask for one, keep the last few */
     private val wait = ConcurrentHashMap<Int, ArrayBlockingQueue<ByteArray>>(); private val no = AtomicInteger(); private val kept = LinkedHashMap<String, ByteArray>()
@@ -174,7 +228,7 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
         m.allNetworks.firstOrNull { n -> m.getNetworkCapabilities(n)?.let { q -> q.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) || q.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) } == true && m.getLinkProperties(n)?.let { l -> l.interfaceName?.matches(Regex("(wlan|swlan|eth).*")) == true && l.routes.any { x -> !x.isDefaultRoute && x.matches(a) } } == true } } catch (e: Exception) { null }
     fun cast(k: String) { main.post { if (tok.isEmpty()) return@post
         val d = devs[k] ?: Regex("((?:10|127|172|192)(?:\\.\\d{1,3}){3}):(\\d{2,5})").matchEntire(k)?.let { Dev(InetAddress.getByName(it.groupValues[1]), it.groupValues[2].toInt(), "TV") } ?: return@post say("err", "'cast'")
-        cast?.quit(); main.removeCallbacks(again); last = d; tries = 0; was = false; cast = Cast(d.a, d.port, d.name, gen.get()).also { it.begin() } } }
+        noScreen(); cast?.quit(); main.removeCallbacks(again); last = d; tries = 0; was = false; cast = Cast(d.a, d.port, d.name, gen.get()).also { it.begin() } } }
     /* the line dropped (screen off, WiFi asleep for a moment): the phone itself tries again, about five minutes long */
     private var last: Dev? = null; private var tries = 0; private var was = false
     private val again = Runnable { val d = last; if (d != null && cast == null && tok.isNotEmpty()) cast = Cast(d.a, d.port, d.name, gen.get()).also { it.begin() } }

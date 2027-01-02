@@ -146,9 +146,11 @@ class MainActivity : FragmentActivity() {
     private val askNear = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> if (r.values.any { it }) Native().find("onNear") else js("onNear('no',0,0,0)") }
     private var wfQ = ""
     private var sharing = false      // an album is on its way: keep working while the app is not in front
-    private val tv by lazy { TvShare(this) { js(it) } }
+    private var tvScr = false
+    private val tv by lazy { TvShare(this) { js(it) }.also { t -> t.lit = { tvScr = it; lights() } } }
+    private fun lights() = awake("wf" in works || (tvLit || tvScr) && "tv" in works)
     private val works = HashSet<String>()
-    private fun share(add: Boolean, who: String = "wf") { if (add) works.add(who) else works.remove(who); awake("wf" in works || tvLit && "tv" in works); ShareService.tv = "tv" in works && "wf" !in works; val on = works.isNotEmpty(); if (on != sharing) { sharing = on; ShareService.set(this, on); if (!on && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) w.onPause() } }
+    private fun share(add: Boolean, who: String = "wf") { if (add) works.add(who) else works.remove(who); lights(); ShareService.tv = "tv" in works && "wf" !in works; val on = works.isNotEmpty(); if (on != sharing) { sharing = on; ShareService.set(this, on); if (!on && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) w.onPause() } }
     private val askWj = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { if (wfQ.isNotEmpty()) wf.join(wfQ); wfQ = "" }   // refused: Android's own search window is used instead
     private fun wfFile(id: String) = wf.get(id).let { b -> WebResourceResponse(if (id == "m") "application/json" else "image/jpeg", if (id == "m") "utf-8" else null, if (b == null) 504 else 200, if (b == null) "Lost" else "OK", mapOf("Cache-Control" to "no-store"), (b ?: ByteArray(0)).inputStream()) }
     @SuppressLint("SetJavaScriptEnabled")
@@ -212,8 +214,8 @@ class MainActivity : FragmentActivity() {
     }
     override fun onStart() { super.onStart(); val away = SystemClock.elapsedRealtime() - left
         if (left > 0 && lockOn() && away > (if (pick != null || saving != null || songKey.isNotEmpty()) 600_000 else 60_000)) lock() }
-    override fun onStop() { super.onStop(); if (!locked) left = SystemClock.elapsedRealtime() }
-    override fun onResume() { super.onResume(); w.onResume(); back(); if (SystemClock.elapsedRealtime() - homeAt > 1500 && homeSet() && !isHome()) { homeSet(false); Log.i("pmday", "home off") }; js("onHome&&onHome()"); if (locked && SystemClock.elapsedRealtime() - tried > 1500) unlock() }
+    override fun onStop() { super.onStop(); if ("tv" in works) tv.front = false; if (!locked) left = SystemClock.elapsedRealtime() }
+    override fun onResume() { super.onResume(); w.onResume(); back(); if ("tv" in works) { tv.front = true; tv.look() }; if (SystemClock.elapsedRealtime() - homeAt > 1500 && homeSet() && !isHome()) { homeSet(false); Log.i("pmday", "home off") }; js("onHome&&onHome()"); if (locked && SystemClock.elapsedRealtime() - tried > 1500) unlock() }
 
     /* app lock: the phone's own lock (fingerprint, face, PIN, pattern or password). It covers the page, so nothing half-typed is lost */
     private lateinit var shade: View
@@ -359,7 +361,7 @@ class MainActivity : FragmentActivity() {
         @JavascriptInterface fun canLock() = phoneLock()
         /* a locked photo album: the phone's own fingerprint, face or PIN, every time */
         @JavascriptInterface fun ask(t: String) { main.post { phoneAsk(t.take(40)) { Log.i("pmday", "ask ok"); js("onAsk()") } } }
-        @JavascriptInterface fun tvLit(on: Boolean) { main.post { tvLit = on; awake("wf" in works || tvLit && "tv" in works) } }
+        @JavascriptInterface fun tvLit(on: Boolean) { main.post { tvLit = on; lights() } }
         @JavascriptInterface fun lockInit() { main.post { if (!Plan.p(c).contains("lock")) { Plan.p(c).edit().putBoolean("lock", true).apply(); hide(false) } } }
         @JavascriptInterface fun lockHas() = Plan.p(c).getBoolean("lock", false)
         @JavascriptInterface fun lockCan() = phoneLock()
@@ -431,6 +433,7 @@ class MainActivity : FragmentActivity() {
         /* memories: a copy in the phone's own gallery (Pictures/ProMyDay/<album>), which stays when the app is removed */
         @JavascriptInterface fun wfHost(direct: Boolean) { main.post { share(true); if (!direct && wf.lan()) wf.host(false) else if (has(wfPerm[0])) wf.host(true) else askWf.launch(wfPerm) } }
         @JavascriptInterface fun tvOn(j: String) { main.post { share(true, "tv"); tv.start(j) } }
+        @JavascriptInterface fun tvScr() = true
         @JavascriptInterface fun tvLog() = tv.log()
         @JavascriptInterface fun tvAlb(j: String) = tv.album(j)
         @JavascriptInterface fun tvOff() { main.post { share(false, "tv"); tv.stop() } }
