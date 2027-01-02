@@ -174,16 +174,30 @@ class MainActivity : FragmentActivity() {
     private val inQ = java.util.concurrent.Executors.newSingleThreadExecutor(); private val inDir by lazy { File(cacheDir, "in") }; private val came = ArrayList<String>()
     private fun takePics(i: Intent?, done: () -> Unit = {}) {
         val l = try { @Suppress("DEPRECATION") when (i?.action) { Intent.ACTION_SEND -> listOfNotNull(i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)); Intent.ACTION_SEND_MULTIPLE -> i.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty().filterNotNull(); else -> emptyList() } } catch (e: Exception) { emptyList() }
-        val ok = l.filter { it.scheme == "content" && it.authority?.startsWith(packageName) != true }.take(300); if (ok.isEmpty()) return done()
-        js("onPicsW&&onPicsW()")
-        inQ.execute { inDir.mkdirs(); var n = 0; for (u in ok) { val f = File(inDir, "${System.currentTimeMillis()}$n"); try { if (contentResolver.getType(u)?.startsWith("image/") == false) continue; if (cacheDir.usableSpace < 150_000_000) break
-                contentResolver.openInputStream(u)!!.use { s -> f.outputStream().use { o -> val b = ByteArray(65536); var t = 0L; while (true) { val c = s.read(b); if (c < 0) break; t += c; if (t > 60_000_000) error("big"); o.write(b, 0, c) } } }
-                if (f.length() == 0L) { f.delete(); continue }; n++; synchronized(came) { came.add(f.name) } } catch (e: Exception) { f.delete(); Log.e("pmday", "shared photo", e) } }
-            Log.i("pmday", "shared photos $n/${ok.size}"); main.post { done(); js("onPics&&onPics(1)") } } }
-    private fun inFile(n: String): WebResourceResponse = try { require(n.isNotEmpty() && n.all { it.isDigit() }); val f = File(inDir, n); val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(f.path, o); WebResourceResponse(o.outMimeType!!.also { require(it.startsWith("image/")) }, null, f.inputStream()) }
+        val ok = l.filter { it.scheme == "content" && it.authority?.startsWith(packageName) != true }.take(12_000); if (ok.isEmpty()) return done()
+        val sub = i?.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty(); val mix = i?.type?.startsWith("image/") != true
+        js("onPicsW&&onPicsW(0)")
+        inQ.execute { inDir.mkdirs(); var n = 0; val room = { cacheDir.usableSpace > 150_000_000 }
+            fun name(u: Uri) = try { contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } } catch (e: Exception) { null } ?: ""
+            fun put(s: java.io.InputStream): File? { val f = File(inDir, "${System.currentTimeMillis()}${n % 1000}"); return try { f.outputStream().use { o -> val b = ByteArray(65536); var t = 0L; while (true) { val c = s.read(b); if (c < 0) break; t += c; if (t > 60_000_000) error("big"); o.write(b, 0, c) } }
+                if (f.length() == 0L) { f.delete(); null } else { n++; if (n % 20 == 0) js("onPicsW&&onPicsW($n)"); f } } catch (e: Exception) { f.delete(); throw e } }
+            val got = ArrayDeque<String>(); var txt = ""; val t = ok.map { it to (try { contentResolver.getType(it) } catch (e: Exception) { null }) }
+            /* a chat keeps its newest 600 photos; stickers (webp), videos and the chat's text are left alone */
+            val zip = ok.size == 1 && mix && (t[0].second?.contains("zip") == true || name(ok[0]).endsWith(".zip", true))
+            try { if (zip) { txt = name(ok[0]); java.util.zip.ZipInputStream(contentResolver.openInputStream(ok[0])!!.buffered()).use { z -> var k = 0; while (room() && k++ < 40_000) { val e = z.nextEntry ?: break
+                    if (Regex(".*\\.(jpe?g|png|heic)", RegexOption.IGNORE_CASE).matches(e.name)) { put(z)?.let { got.add(it.name) }; if (got.size > 600) File(inDir, got.removeFirst()).delete() } } } }
+                else { if (mix) txt = t.firstOrNull { it.second?.startsWith("text/") == true }?.let { name(it.first) } ?: ""
+                    for (u in t.filter { it.second == null || it.second!!.startsWith("image/") && !(mix && it.second == "image/webp") }.map { it.first }.takeLast(if (mix) 600 else 300)) { if (!room()) break
+                        try { contentResolver.openInputStream(u)!!.use { put(it) }?.let { got.add(it.name) } } catch (e: Exception) { Log.e("pmday", "shared photo", e) } } } } catch (e: Exception) { Log.e("pmday", "shared photos", e) }
+            synchronized(came) { came.addAll(got); if (mix) from = Regex(".*? (?:with|dengan) (.+?)(?:\\.(?:txt|zip))?").matchEntire(sub.ifEmpty { txt })?.groupValues?.get(1)?.take(60) ?: "" }
+            Log.i("pmday", "shared photos ${got.size}/${ok.size} mix $mix zip $zip"); main.post { done(); js("onPics&&onPics(1)") } } }
+    private var from: String? = null      // not null: a whole chat came in, the user still has to pick
+    private fun inFile(n: String, small: Boolean): WebResourceResponse = try { require(n.isNotEmpty() && n.all { it.isDigit() }); val f = File(inDir, n); val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(f.path, o)
+        if (small) { var k = 1; while (minOf(o.outWidth, o.outHeight) / (k * 2) >= 220) k *= 2; val b = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = k })!!; val w = java.io.ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 78, w); b.recycle(); WebResourceResponse("image/jpeg", null, w.toByteArray().inputStream()) }
+        else WebResourceResponse(o.outMimeType!!.also { require(it.startsWith("image/")) }, null, f.inputStream()) }
         catch (e: Exception) { WebResourceResponse("text/plain", "utf-8", 404, "Not found", emptyMap(), ByteArray(0).inputStream()) }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); takePics(intent)
-        if (0 != applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) intent.getStringExtra("uji")?.let { t -> startActivity(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_SEND_MULTIPLE).setType("image/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(t.split(",").map { Uri.parse(it) }))) }
+        if (0 != applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) intent.getStringExtra("uji")?.let { t -> startActivity(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_SEND_MULTIPLE).setType(if (intent.hasExtra("kumpulan")) "text/*" else "image/*").putExtra(Intent.EXTRA_SUBJECT, intent.getStringExtra("kumpulan")).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(t.split(",").map { Uri.parse(it) }))) }
         if (intent.hasCategory(Intent.CATEGORY_HOME)) js("goHome&&goHome()"); take(intent); if (inbox.isNotEmpty()) js("onInbox&&onInbox()") }
     override fun onCreate(s: Bundle?) { super.onCreate(s)
         /* the home screen lives in a task of its own: never two copies at once, both would write the same data */
@@ -198,7 +212,7 @@ class MainActivity : FragmentActivity() {
         w.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false; textZoom = 100; setSupportZoom(false) }
         w.addJavascriptInterface(Native(), "Native"); w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
         w.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest) = if (r.url.host == HOST && r.url.path?.startsWith("/in/") == true) inFile(r.url.lastPathSegment ?: "") else if (r.url.host == HOST && r.url.path?.startsWith("/gal/") == true) galFile(r.url.path!!) else if (r.url.host == HOST && r.url.path?.startsWith("/app/") == true) appIcon(r.url.lastPathSegment ?: "") else if (r.url.host == HOST && r.url.path?.startsWith("/wf/") == true) wfFile(r.url.lastPathSegment ?: "") else assets.shouldInterceptRequest(r.url)
+            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest) = if (r.url.host == HOST && r.url.path?.startsWith("/in/") == true) inFile(r.url.lastPathSegment ?: "", r.url.path!!.startsWith("/in/t/")) else if (r.url.host == HOST && r.url.path?.startsWith("/gal/") == true) galFile(r.url.path!!) else if (r.url.host == HOST && r.url.path?.startsWith("/app/") == true) appIcon(r.url.lastPathSegment ?: "") else if (r.url.host == HOST && r.url.path?.startsWith("/wf/") == true) wfFile(r.url.lastPathSegment ?: "") else assets.shouldInterceptRequest(r.url)
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean { val u = r.url
                 if (u.host == HOST) return false
                 if (u.scheme == "tel") try { startActivity(Intent(Intent.ACTION_DIAL, u)) } catch (e: Exception) {}
@@ -361,6 +375,7 @@ class MainActivity : FragmentActivity() {
         @JavascriptInterface fun site() { main.post { startActivity(Intent(c, SiteActivity::class.java)) } }
         @JavascriptInterface fun songStop() { main.post { hush() } }
         @JavascriptInterface fun pics(): String = synchronized(came) { JSONArray(came).toString().also { came.clear() } }
+        @JavascriptInterface fun picsFrom(): String? = synchronized(came) { from.also { from = null } }
         @JavascriptInterface fun picsDel(l: String) { inQ.execute { l.split(",").forEach { n -> if (n.isNotEmpty() && n.all { it.isDigit() }) File(inDir, n).delete() } } }
         @JavascriptInterface fun inbox(): String { val t = inbox; inbox = ""; return t }
         @JavascriptInterface fun share(t: String) { main.post { try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null)) } catch (e: Exception) { Log.e("pmday", "share", e) } } }
