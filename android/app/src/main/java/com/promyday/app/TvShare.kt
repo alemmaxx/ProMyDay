@@ -117,12 +117,17 @@ class TvShare(private val c: Context, private val js: (String) -> Unit) {
     private fun tell() { say("at", JSONObject().put("i", at).put("p", play).put("s", sec).put("on", cast?.takeIf { it.ready }?.name ?: scr?.name ?: "").put("sc", scr != null).put("web", System.currentTimeMillis() - seen < 15_000).toString()) }
     fun cmd(k: String) { main.post { if (tok.isEmpty()) return@post
         when { k == "next" -> go(1); k == "prev" -> go(-1); Regex("g\\d{1,5}").matches(k) -> { at = k.drop(1).toInt().coerceIn(0, ids.size - 1); show() } k == "pause" -> { play = !play; arm(); tell(); music() }
-            k == "song" -> { mp?.let { try { it.release() } catch (e: Exception) {} }; mp = null; music(); ver++ }
+            k == "song" -> { mp?.let { try { it.release() } catch (e: Exception) {} }; mp = null; la?.stop(); la = null; plain = false; music(); ver++ }
             k == "scr" -> screen(true); k == "scrx" -> noScreen(); k == "full" -> full()
             k == "find" -> find(gen.get()); k.startsWith("s") && k.drop(1).toIntOrNull() != null -> { sec = k.drop(1).toInt().coerceIn(3, 120); arm(); tell() } } } }
     @Volatile private var ver = 1
     /* with Cast the TV can only show pictures, so the song plays on the phone; a TV browser plays the song itself */
-    private fun music() { val on = (cast?.ready == true || scr != null) && Song.has(c, "tv")
+    private var la: Lagu? = null; private var plain = false      // plain: this song could not be decoded by Lagu
+    private fun music() {
+        if (scr != null && !plain && Song.has(c, "tv")) { mp?.release(); mp = null
+            if (la == null) { la = Lagu(c, Song.file(c, "tv").path, { note(it) }, { la = null; plain = true; music() }); la?.start() }; la?.play(play); return }
+        la?.stop(); la = null
+        val on = (cast?.ready == true || scr != null) && Song.has(c, "tv")
         try { if (!on) { mp?.release(); mp = null } else { if (mp == null) mp = MediaPlayer().apply { setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()); setDataSource(Song.file(c, "tv").path); isLooping = true; prepare() }
             if (play) mp?.start() else if (mp?.isPlaying == true) mp?.pause() } } catch (e: Exception) { Log.i("pmday", "tv song ${e.javaClass.simpleName}"); mp = null } }
 
