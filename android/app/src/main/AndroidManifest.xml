@@ -70,6 +70,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="promyday" android:host="kongsi" />
             </intent-filter>
+            <!-- photos sent from another app's share button (a WhatsApp group, the gallery) into Kenangan -->
+            <intent-filter android:label="ProMyDay Kenangan">
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity>
         <!-- ProMyDay as the phone's home screen: off until the user asks for it (App Anda) -->
         <activity-alias

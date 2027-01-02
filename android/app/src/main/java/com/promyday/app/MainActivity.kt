@@ -170,21 +170,35 @@ class MainActivity : FragmentActivity() {
     private fun homeOn() { homeSet(true); homeAt = SystemClock.elapsedRealtime()
         try { if (Build.VERSION.SDK_INT >= 29) askHome.launch(getSystemService(android.app.role.RoleManager::class.java).createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME)) else homePage() } catch (e: Exception) { homePage() } }
     private fun homeOff() { homeSet(false); try { startActivity(homeGo) } catch (e: Exception) {}; js("onHome&&onHome()") }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); if (intent.hasCategory(Intent.CATEGORY_HOME)) js("goHome&&goHome()"); take(intent); if (inbox.isNotEmpty()) js("onInbox&&onInbox()") }
+    /* photos shared from another app: copied at once (the right to read them ends with this screen), then the page asks which album */
+    private val inQ = java.util.concurrent.Executors.newSingleThreadExecutor(); private val inDir by lazy { File(cacheDir, "in") }; private val came = ArrayList<String>()
+    private fun takePics(i: Intent?, done: () -> Unit = {}) {
+        val l = try { @Suppress("DEPRECATION") when (i?.action) { Intent.ACTION_SEND -> listOfNotNull(i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)); Intent.ACTION_SEND_MULTIPLE -> i.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty().filterNotNull(); else -> emptyList() } } catch (e: Exception) { emptyList() }
+        val ok = l.filter { it.scheme == "content" && it.authority?.startsWith(packageName) != true }.take(300); if (ok.isEmpty()) return done()
+        js("onPicsW&&onPicsW()")
+        inQ.execute { inDir.mkdirs(); var n = 0; for (u in ok) { val f = File(inDir, "${System.currentTimeMillis()}$n"); try { if (contentResolver.getType(u)?.startsWith("image/") == false) continue; if (cacheDir.usableSpace < 150_000_000) break
+                contentResolver.openInputStream(u)!!.use { s -> f.outputStream().use { o -> val b = ByteArray(65536); var t = 0L; while (true) { val c = s.read(b); if (c < 0) break; t += c; if (t > 60_000_000) error("big"); o.write(b, 0, c) } } }
+                if (f.length() == 0L) { f.delete(); continue }; n++; synchronized(came) { came.add(f.name) } } catch (e: Exception) { f.delete(); Log.e("pmday", "shared photo", e) } }
+            Log.i("pmday", "shared photos $n/${ok.size}"); main.post { done(); js("onPics&&onPics(1)") } } }
+    private fun inFile(n: String): WebResourceResponse = try { require(n.isNotEmpty() && n.all { it.isDigit() }); val f = File(inDir, n); val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(f.path, o); WebResourceResponse(o.outMimeType!!.also { require(it.startsWith("image/")) }, null, f.inputStream()) }
+        catch (e: Exception) { WebResourceResponse("text/plain", "utf-8", 404, "Not found", emptyMap(), ByteArray(0).inputStream()) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); takePics(intent)
+        if (0 != applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) intent.getStringExtra("uji")?.let { t -> startActivity(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_SEND_MULTIPLE).setType("image/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(t.split(",").map { Uri.parse(it) }))) }
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) js("goHome&&goHome()"); take(intent); if (inbox.isNotEmpty()) js("onInbox&&onInbox()") }
     override fun onCreate(s: Bundle?) { super.onCreate(s)
         /* the home screen lives in a task of its own: never two copies at once, both would write the same data */
         inst?.takeIf { it !== this && !it.isFinishing && !it.isDestroyed }?.let { old ->
-            if (isHome() && !intent.hasCategory(Intent.CATEGORY_HOME) && old.intent.hasCategory(Intent.CATEGORY_HOME)) { old.take(intent); if (old.inbox.isNotEmpty()) old.js("onInbox&&onInbox()"); startActivity(homeGo); Log.i("pmday", "home one"); finish(); return }
+            if (isHome() && !intent.hasCategory(Intent.CATEGORY_HOME) && old.intent.hasCategory(Intent.CATEGORY_HOME)) { old.take(intent); if (old.inbox.isNotEmpty()) old.js("onInbox&&onInbox()"); startActivity(homeGo); Log.i("pmday", "home one"); old.takePics(intent) { finish() }; return }
             old.finishAndRemoveTask() }
         inst = this
-        if (s == null && 0 == intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) take(intent)
+        if (s == null && 0 == intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) { inQ.execute { inDir.deleteRecursively() }; take(intent); takePics(intent) }
         if (0 != applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) WebView.setWebContentsDebuggingEnabled(true)
         val assets = WebViewAssetLoader.Builder().addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         w = WebView(this); setContentView(FrameLayout(this).apply { addView(w, -1, -1); addView(cover(), -1, -1) }); if (lockOn()) lock(); w.setBackgroundColor(Color.TRANSPARENT)
         w.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false; textZoom = 100; setSupportZoom(false) }
         w.addJavascriptInterface(Native(), "Native"); w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
         w.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest) = if (r.url.host == HOST && r.url.path?.startsWith("/gal/") == true) galFile(r.url.path!!) else if (r.url.host == HOST && r.url.path?.startsWith("/app/") == true) appIcon(r.url.lastPathSegment ?: "") else if (r.url.host == HOST && r.url.path?.startsWith("/wf/") == true) wfFile(r.url.lastPathSegment ?: "") else assets.shouldInterceptRequest(r.url)
+            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest) = if (r.url.host == HOST && r.url.path?.startsWith("/in/") == true) inFile(r.url.lastPathSegment ?: "") else if (r.url.host == HOST && r.url.path?.startsWith("/gal/") == true) galFile(r.url.path!!) else if (r.url.host == HOST && r.url.path?.startsWith("/app/") == true) appIcon(r.url.lastPathSegment ?: "") else if (r.url.host == HOST && r.url.path?.startsWith("/wf/") == true) wfFile(r.url.lastPathSegment ?: "") else assets.shouldInterceptRequest(r.url)
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean { val u = r.url
                 if (u.host == HOST) return false
                 if (u.scheme == "tel") try { startActivity(Intent(Intent.ACTION_DIAL, u)) } catch (e: Exception) {}
@@ -346,6 +360,8 @@ class MainActivity : FragmentActivity() {
         @JavascriptInterface fun appInfo(p: String) { try { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$p"))) } catch (e: Exception) {} }
         @JavascriptInterface fun site() { main.post { startActivity(Intent(c, SiteActivity::class.java)) } }
         @JavascriptInterface fun songStop() { main.post { hush() } }
+        @JavascriptInterface fun pics(): String = synchronized(came) { JSONArray(came).toString().also { came.clear() } }
+        @JavascriptInterface fun picsDel(l: String) { inQ.execute { l.split(",").forEach { n -> if (n.isNotEmpty() && n.all { it.isDigit() }) File(inDir, n).delete() } } }
         @JavascriptInterface fun inbox(): String { val t = inbox; inbox = ""; return t }
         @JavascriptInterface fun share(t: String) { main.post { try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null)) } catch (e: Exception) { Log.e("pmday", "share", e) } } }
         /* find places nearby in the phone's own map app (free, nothing is fetched by this app) */
