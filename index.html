@@ -928,7 +928,7 @@ gps:i=>{if(!gpZ.multi){const t=gpZ.t;$('gpd').close();return gpPut(t,i)}const n=
 gpo:()=>{if(gpZ.wa){gpZ.ok=1;waL=[...gpZ.s].sort();$('gpd').close();return waQ()}const M=gpZ.t9,L=gpZ.s.map(i=>Object.assign(()=>gpF9(i),{t:M.get(i)}));$('gpd').close();knIn(L)}});
 /* Kenangan: album di localStorage pmd-kn [{id,n,d,o cerita,c gambar depan,p:[{i,s dah ke Galeri}]}]; gambar di IndexedDB sendiri (promyday-ken: i = penuh, t+i = kecil).
    Sengaja di luar S dan backup: ratusan gambar terlalu berat untuk satu fail */
-let KN=null,knB='';const knA=()=>{if(!KN)try{KN=JSON.parse(localStorage.getItem('pmd-kn'))||[]}catch{KN=[]}for(const x of KN)for(const p of x.p)if(p.t&&p.t%1000==0)p.t+=new Date(p.t).getHours()?2:1;return KN},knSv=()=>localStorage.setItem('pmd-kn',JSON.stringify(KN)),knF=()=>sg?knA().find(x=>x.id==sg):null;
+let KN=null,knB='';const knA=()=>{if(!KN){try{KN=JSON.parse(localStorage.getItem('pmd-kn'))||[]}catch{KN=[]}for(const x of KN)for(const p of x.p)if(p.t&&p.t%1000==0)p.t+=new Date(p.t).getHours()?2:1;}return KN},knSv=()=>localStorage.setItem('pmd-kn',JSON.stringify(KN)),knF=()=>sg?knA().find(x=>x.id==sg):null;
 /* album berkunci (x.z): perlu kunci telefon setiap kali dibuka. knOk = album yang terbuka sekarang; tertutup semula bila keluar atau app ditinggal 10 saat */
 let knOk='',knSe=false,knCb=null,knAs=0,knHd=0;const knLd=x=>!!(x?.z&&NT?.ask&&knOk!=x.id),knAsk=f=>{knCb=f;NT.ask(tr('Buka album'))},
 knChk=()=>{if(knOk&&!(cur=='kenang'&&sg==knOk))knOk='';const s=!!(cur=='kenang'&&knF()?.z);if(s!=knSe){knSe=s;NT?.secure?.(s)}},

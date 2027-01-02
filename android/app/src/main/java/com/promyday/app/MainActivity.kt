@@ -205,7 +205,7 @@ class MainActivity : FragmentActivity() {
     /* old album photos have lost their date: look for the same picture in the phone's gallery. Small 16x16 grey copies are compared here, the page then compares the full pictures */
     private class Aim(val r: Float, val s: ByteArray)
     private val aims = java.util.concurrent.ConcurrentHashMap<String, Aim>(); private val fixNo = java.util.concurrent.atomic.AtomicInteger(); private var fixRoom = java.util.concurrent.Semaphore(40)
-    private fun fix(j: String) { val run = fixNo.incrementAndGet(); aims.clear(); JSONArray(j).let { a -> for (k in 0 until a.length()) a.getJSONArray(k).let { o -> aims[o.getString(0)] = Aim(o.getDouble(1).toFloat(), Base64.decode(o.getString(2), Base64.DEFAULT).also { require(it.size == 256) }) } }
+    private fun findDates(j: String) { val run = fixNo.incrementAndGet(); aims.clear(); JSONArray(j).let { a -> for (k in 0 until a.length()) a.getJSONArray(k).let { o -> aims[o.getString(0)] = Aim(o.getDouble(1).toFloat(), Base64.decode(o.getString(2), Base64.DEFAULT).also { require(it.size == 256) }) } }
         val room = java.util.concurrent.Semaphore(40); fixRoom = room; fixing = true; main.post { lights() }
         Thread { val ids = ArrayList<LongArray>(); val fit = { r: Float -> aims.values.any { Math.abs(r / it.r - 1) < .025f } }; var total = 0
             try { contentResolver.query(galUri, galCol + arrayOf("width", "height"), null, null, "date_added DESC, _id DESC")?.use { q -> while (q.moveToNext()) { total++; val wd = q.getInt(5); val h = q.getInt(6); if (wd > 0 && h > 0 && !fit(wd.toFloat() / h) && !fit(h.toFloat() / wd)) continue
@@ -489,7 +489,7 @@ class MainActivity : FragmentActivity() {
                 val u = FileProvider.getUriForFile(c, "$packageName.files", f); main.post { try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri("", u) }, null).putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)))) } catch (e: Exception) { Log.e("pmday", "share", e) } } } catch (e: Exception) { Log.e("pmday", "share", e) } } }
         private fun clean(n: String) = n.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifEmpty { "Kenangan" }.take(50)
         @JavascriptInterface fun camNext() { camOnly = true }
-        @JavascriptInterface fun fixGo(j: String) { try { fix(j) } catch (e: Exception) { Log.e("pmday", "fix", e); js("onFixE&&onFixE()") } }
+        @JavascriptInterface fun fixGo(j: String) { try { findDates(j) } catch (e: Exception) { Log.e("pmday", "fix", e); js("onFixE&&onFixE()") } }
         @JavascriptInterface fun fixHit(k: String) { aims.remove(k) }
         @JavascriptInterface fun fixAck() { fixRoom.release() }
         @JavascriptInterface fun fixStop() { fixNo.incrementAndGet(); aims.clear(); fixing = false; main.post { lights() } }
