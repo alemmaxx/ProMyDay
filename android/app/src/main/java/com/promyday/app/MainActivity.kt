@@ -205,10 +205,11 @@ class MainActivity : FragmentActivity() {
     /* old album photos have lost their date: look for the same picture in the phone's gallery. Small 16x16 grey copies are compared here, the page then compares the full pictures */
     private class Aim(val r: Float, val s: ByteArray)
     private val aims = java.util.concurrent.ConcurrentHashMap<String, Aim>(); private val fixNo = java.util.concurrent.atomic.AtomicInteger(); private var fixRoom = java.util.concurrent.Semaphore(40)
+    /* copies this app saved to the gallery itself are left out: they carry the day they were saved */
     private fun findDates(j: String) { val run = fixNo.incrementAndGet(); aims.clear(); JSONArray(j).let { a -> for (k in 0 until a.length()) a.getJSONArray(k).let { o -> aims[o.getString(0)] = Aim(o.getDouble(1).toFloat(), Base64.decode(o.getString(2), Base64.DEFAULT).also { require(it.size == 256) }) } }
         val room = java.util.concurrent.Semaphore(40); fixRoom = room; fixing = true; main.post { lights() }
         Thread { val ids = ArrayList<LongArray>(); val fit = { r: Float -> aims.values.any { Math.abs(r / it.r - 1) < .025f } }; var total = 0
-            try { contentResolver.query(galUri, galCol + arrayOf("width", "height"), null, null, "date_added DESC, _id DESC")?.use { q -> while (q.moveToNext()) { total++; val wd = q.getInt(5); val h = q.getInt(6); if (wd > 0 && h > 0 && !fit(wd.toFloat() / h) && !fit(h.toFloat() / wd)) continue
+            try { contentResolver.query(galUri, galCol + arrayOf("width", "height"), if (Build.VERSION.SDK_INT >= 29) "relative_path IS NULL OR relative_path NOT LIKE 'Pictures/ProMyDay/%'" else null, null, "date_added DESC, _id DESC")?.use { q -> while (q.moveToNext()) { total++; val wd = q.getInt(5); val h = q.getInt(6); if (wd > 0 && h > 0 && !fit(wd.toFloat() / h) && !fit(h.toFloat() / wd)) continue
                 ids.add(longArrayOf(q.getLong(0), shotAt(q.getLong(2), q.getString(3) ?: "", q.getLong(4) * 1000, q.getLong(1) * 1000), if (q.getLong(2) > 1_000_000_000_000) 0 else 1)) } } } catch (e: Exception) { Log.e("pmday", "fix list", e) }
             ids.sortBy { it[2] }      // pictures that carry their own camera time first: the original wins over a copy of it
             Log.i("pmday", "fix ${aims.size} photos, ${ids.size}/$total to look at"); val at = java.util.concurrent.atomic.AtomicInteger(); val done = java.util.concurrent.atomic.AtomicInteger()
