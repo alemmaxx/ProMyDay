@@ -1,0 +1,40 @@
+        com.promyday.app
+        com.android.location.fused
+        com.google.android.cellbroadcastreceiver
+        com.android.bluetooth
+--
+    RTC_WAKEUP #11: Alarm{7bd3020 type 0 origWhen 1798908480000 whenElapsed 191163 com.promyday.app}
+      tag=*walarm*:ring
+      type=RTC_WAKEUP origWhen=2027-01-02 16:48:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x3
+      policyWhenElapsed: requester=+1m48s669ms app_standby=-6s705ms device_idle=-- battery_saver=-- tare=-6s705ms
+--
+        showIntent=PendingIntent{8f76dd9: PendingIntentRecord{3a8139e com.promyday.app startActivity}}
+      operation=PendingIntent{ebeae7f: PendingIntentRecord{5952e4c com.promyday.app broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=301, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    RTC_WAKEUP #12: Alarm{f680e95 type 0 origWhen 1798908540000 whenElapsed 251164 com.promyday.app}
+      tag=*walarm*:note
+      type=RTC_WAKEUP origWhen=2027-01-02 16:49:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+2m48s670ms app_standby=-6s706ms device_idle=-- battery_saver=-153ms tare=-6s706ms
+--
+      operation=PendingIntent{ffdcbaa: PendingIntentRecord{299b39b com.promyday.app broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED #13: Alarm{50ce338 type 3 origWhen 300000 whenElapsed 300000 com.google.android.gms}
+      tag=*alarm*:com.google.android.gms.platformconfigurator.POST_BOOT
+--
+    RTC_WAKEUP #52: Alarm{7402470 type 0 origWhen 1829633400000 whenElapsed 30725111164 com.promyday.app}
+      tag=*walarm*:warn
+      type=RTC_WAKEUP origWhen=2027-12-24 07:30:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+355d14h43m48s670ms app_standby=-6s704ms device_idle=-- battery_saver=-153ms tare=-6s704ms
+--
+      operation=PendingIntent{9d3e9: PendingIntentRecord{1f6686e com.promyday.app broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED #53: Alarm{cd02b0f type 3 origWhen 315360029899 whenElapsed 315360029899 com.google.android.gms}
+      tag=*alarm*:com.google.android.chimera.container.IntentOperationService.SAVED_INTENT
+--
+  Next wake from idle: Alarm{7bd3020 type 0 origWhen 1798908480000 whenElapsed 191163 com.promyday.app}
+    tag=*walarm*:ring
+    type=RTC_WAKEUP origWhen=2027-01-02 16:48:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x3
+    policyWhenElapsed: requester=+1m48s669ms app_standby=-6s705ms device_idle=-- battery_saver=-- tare=-6s705ms
+--
+      showIntent=PendingIntent{8f76dd9: PendingIntentRecord{3a8139e com.promyday.app startActivity}}
+    operation=PendingIntent{ebeae7f: PendingIntentRecord{5952e4c com.promyday.app broadcastIntent}}

@@ -1,0 +1,224 @@
+{"dlg":true,"zones":70,"loc":169,"ua":"Chrome/113","font":1,"crypto":true}
+FIRST OK
+{"gps":true,"why":"Lokasi dikesan sendiri.","place":"Petaling, Selangor","title":"Rutin","strip":"Subuh 6:05 Zohor 1:20 Asar 4:43 Maghrib 7:17 Isyak 8:32","wx":"Mendung 33°","zon":"SLG03","obs":"0","num":"0"}
+PLACE OK
+PRAYER OK
+{"rows":[["WiFi rumah","","Ayam2580"],["Emel kerja","ali@contoh.my","Kucing#77"],["Netbank","","Tidak simpan"]],"list":"WiFi rumah •••••••• Emel kerja •••••••• Netbank •••••••• Gambar nota 2027-01-02 •••••••• Tukar password utama Padam semua"}
+OCR OK
+{"items":"Saya 3 hari ini","st":"{\"notif\":true,\"exact\":true,\"full\":true,\"battery\":true,\"auto\":true,\"pin\":true,\"ver\":\"0.1.1\"}"}
+process after kill: 
+ringing after 108s: 1  screen: mWakefulness=Awake  on top: 1
+  AudioPlaybackConfiguration piid:119 deviceId:2 type:android.media.MediaPlayer u/pid:10192/5645 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:129 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x1, sampleRate=16000}
+ALARM OK
+alarm picture sihat
+SONG OK
+ring for 420
+LONG OK
+CLOSE OK
+REMINDER OK
+after tap by name: 1; seen: text=Siap resource-id=android:id/action0 class=android.widget.Button package=com.android.systemui content-desc=Siap checkable=false checked=false clickable=true enabled=true focusable=true focused=false scrollable=false
+notification gone
+[["Uji alarm ubat",1],["Uji peringatan",1],["Alarm esok",0],["Uji widget",0]]
+DONE OK
+qibla [true,"Tepat ke arah kiblat","293°","rotate(68.2deg)","ok"]
+QIBLA OK
+share ["Tick yang nak disimpan Bubur ujian Memasak · Beras Klinik Telefon · 03-1112222","Memasak Bubur ujian 1 bahan · 2 orang › Pilih cepat + Nasi goreng + "]
+SHARE OK
+list ["Sambal Tumis","Cili Kecik|1|","Limau Nipis Besar|10|biji","Bawang Merah|500|g"]
+LIST OK
+polis ["Medik Famili Plus","X123456A01","150000","150","101.26","","Tarikh bayar: 3 Januari 2028"]
+POLIS OK
+photo ["Roadtax","url(\"data:image/jpeg","1392 Letak dalam kotak"]
+PHOTO OK
+pdf ["Baki hutang RM1,000 Dah bayar Jenis Rumah No. akaun •••• 901",true,[1240,1240,1240]]
+PDF OK
+sirah [25,"Nabi Muhammad SAW",11,174]
+SIRAH OK
+rates ["1 MYR = 0.23927 USD\n2 Januari 2027 · Rates By Exchange Rate API",166,0]
+RATES OK
+id ["6JY8-GUQR",true]
+ID OK
+kenang [3,true]
+MEMORY OK
+gallery files: 3
+GALLERY OK
+gal [["Terbaru6 gambar✓","Camera3 gambar","Uji Kenangan3 gambar"],6,3,3,5,true,5,"2 gambar dah ada"]
+PICKER OK
+SAME OK
+dates [["Hari ini"],"Tambah (6)"]
+DATES OK
+fix ["Betulkan tarikh (5)",5,2,2,"2 tarikh dibetulkan, 3 tak jumpa",false]
+FIXDATE OK
+01-02 16:50:55.316  5645  7048 I pmday   : fix 5 photos, 3/3 to look at
+wifi host host 2 true Menunggu telefon lagi satu...
+wifi hidden Menghantar 1 / 5 5/5
+WHIDE OK
+wifi sent Uji Kenangan 82389,ffd8 41283,ffd8 15161,ffd8 15159,ffd8 15161,ffd8 wrong key: shut after close: shut Siap dihantar
+WSEND OK
+wifi got ["Terima album\nAlbum WiFi\n5 gambar\n12 Jun 2026\nTerima\nTutup","Album WiFi",5,true]
+WGET OK
+hotspot [["host",[22,12,3,2462]],"Menunggu telefon lagi satu..."]
+awan [1,"Ds057",6,"{\"d\":\"2027-01-03\",\"w\":[\"cerah\",\"hujan\",\"cerah\",33,24]}",[25734,33454,393,1838]]
+CLOUD OK
+harga ["Cari Harga Saya Daerah Dekat saya ▾ Petaling, Kuala Lumpur, Putrajaya & Cyberjaya Tempat Semua ▾ 270 kedai Ayam & Telur Daging Ikan Sayur Buah Beras & Tepung Minyak Bumbu & Sos Minuman Bayi Cuci Mandi",120,120,"Daerah Dekat saya ▾ Petaling, Kuala Lumpur, Putrajaya & Cyberjaya Tempat puchong ▾ 3 kedai",8]
+PRICE OK
+tv ["10.0.2.15:8090","6716","Pilih TV\n\nMencari TV...\n\nKongsi skrin\nUntuk TV yang ada Screen Share, Miracast atau Cast skrin.\nKongsi skrin\nTV tak keluar?\n\nBuka browser di TV, taip alamat ini:\n\n10.0.2.15:8090\n\nKod: 6716\n\nTV dan telefon guna WiFi yang sama.\nKalau keluar carian Google, taip http:// di depan alamat."]
+tv album {"i":5,"b":5,"n":2,"p":true,"t":"Album Dua","d":"","m":0} 200 15159
+tv jump 1
+TVALBUM OK
+tv browser 4589 403,404,404 {"i":0,"b":0,"n":5,"p":true,"t":"Album WiFi","d":"12 Jun 2026","m":0} 200 82389 next 1 "2 / 5\nAlbum WiFi · Browser TV\nSebelum\nBerhenti sekejap\nSeterusnya\n5 saat\n8 saat\n15 saat\n30 saat\nTukar album\n+ Lagu\nSkrin kekal hidup\nBerhenti main"
+TVWEB OK
+tv dark IDLE 12
+tv cast CONNECT@10 GET_STATUS@10 PONG@10 LAUNCH@10 CONNECT@11 LOAD@11 PING@15 LOAD@16 GET_STATUS@16 CONNECT@16 LOAD@16 PING@20 LOAD@21 CONNECT@23 GET_STATUS@23 PONG@23 CONNECT@23 LOAD@23 LOAD@28 PING@28 LOAD@33 PING@33 LOAD@38 PING@40 LOAD@43 PING@45 LOAD@48 PING@50 LOAD@53 PING@57 LOAD@58 PING@62 LOAD@63 STOP@64 http://10.0.2.16:8090/c/*/0.jpg 200 82389 ["TV: 3 / 5","3 / 5\nAlbum WiFi · TV\nSebelum\nBerhenti sekejap\nSeterusnya\n5 saat\n8 saat\n15 saat\n30 saat\nTukar album\n+ Lagu\nSkrin kekal hidup\nBerhenti main"] ["close 70551 visible at <anonymous>:1:879","event 70556","hidden 71595","visible 118204","showModal 119914 visible at form (https://appassets.androidplatform.net/index.html:401:212) < at wfF (https://appassets.androidplatform.net/index.html:1003:19) < at tvO (https://appassets.androidplatform.net/index.html:1044:150) < at Object.wfo (https://appassets.androidplatform.net/index.html:1021:6","close 120690 visible at Object.tvz (https://appassets.androidplatform.net/index.html:1048:1 < at HTMLDocument.<anonymous> (https://appassets.androidplatform.net/ind < at tap (<anonymous>:1:100) < at <anonymous>:1:189","event 120694"] stop S1 shut
+Android 14 Google sdk_gphone64_x86_64
+0.0 gambar sedia 5/5
+1.6 gambar sedia 2/2
+3.8 gambar sedia 5/5
+6.0 gambar sedia 5/5
+7.6 telefon 10.0.2.16, TV 10.0.2.2:8009
+8.1 < RECEIVER_STATUS receiver-0
+8.1   E8C28D3C/idle-1
+8.1 > LAUNCH
+8.4 < RECEIVER_STATUS receiver-0
+8.4   E8C28D3C/idle-1
+8.7 < RECEIVER_STATUS receiver-0
+8.7   CC1AD845/web-1
+9.2 < RECEIVER_STATUS receiver-0
+9.2   CC1AD845/web-1
+9.2 bersambung
+9.2 > gambar 0
+9.2 < MEDIA_STATUS web-1 PLAYING 
+14.2 > gambar 1
+14.2 < MEDIA_STATUS web-1 PLAYING 
+14.2 < CLOSE web-1
+14.3 < RECEIVER_STATUS receiver-0
+14.3   CC1AD845/web-2
+14.3 bersambung
+14.3 > gambar 2
+14.5 < MEDIA_STATUS web-2 PLAYING 
+19.3 > gambar 3
+19.3 < MEDIA_STATUS web-2 PLAYING 
+19.6 silap EOFException 
+19.6 tamat: lost
+20.6 telefon 10.0.2.16, TV 10.0.2.2:8009
+21.1 < RECEIVER_STATUS receiver-0
+21.1   CC1AD845/web-2
+21.1 bersambung
+21.1 > gambar 4
+21.3 < MEDIA_STATUS web-2 PLAYING 
+26.1 > gambar 0
+26.1 < MEDIA_STATUS web-2 PLAYING 
+31.1 > gambar 1
+31.1 < MEDIA_STATUS web-2 PLAYING 
+36.1 > gambar 2
+36.1 < MEDIA_STATUS web-2 PLAYING 
+41.1 > gambar 3
+41.1 < MEDIA_STATUS web-2 PLAYING 
+46.1 > gambar 4
+46.1 < MEDIA_STATUS web-2 PLAYING 
+51.1 > gambar 0
+51.1 < MEDIA_STATUS web-2 PLAYING 
+56.1 > gambar 1
+56.1 < MEDIA_STATUS web-2 PLAYING 
+61.2 > gambar 2
+61.2 < MEDIA_STATUS web-2 PLAYING 
+62.6 silap SocketException Socket closed
+tv fresh [true,"1 / 5"]
+TVCAST OK
+01-02 16:51:49.067  5645  5645 I pmday   : tv album 2
+01-02 16:51:51.287  5645  5645 I pmday   : tv album 5
+01-02 16:51:56.726  5645  7324 I pmday   : tv cast ready
+01-02 16:52:01.734  5645  7324 I pmday   : tv cast ready
+01-02 16:52:08.552  5645  7374 I pmday   : tv cast ready
+{"groups":["Sembang 3 app","Video & Lagu 2 app","Gambar 2 app","Jalan & Peta 1 app","Kerja 4 app","Alat Telefon 5 app"],"icons":"16/16"}
+open Settings
+app: topResumedActivity=ActivityRecord{57133ab u0 com.android.settings/.Settings t10}
+APPS OK
+shared ["2 gambar Album WiFi 5 Uji Kenangan 5 + Kenangan baru Jangan simpan",2]
+SHARED OK
+shared direct [3,false,2]
+SHAREDTO OK
+01-02 16:53:08.458  5645  7586 I pmday   : shared photos 2/2 mix false zip false
+01-02 16:53:13.560  5645  7586 I pmday   : shared photos 1/1 mix false zip false
+chat ["Uji Group",3,3,"Uji Group",1]
+CHATPICK OK
+scr Kongsi skrin Buka Screen Share di TV. Pilih TV itu di telefon. Kembali ke ProMyDay. Menung
+scr opens: topResumedActivity=ActivityRecord{810b7fa u0 com.android.settings/.Settings$WifiDisplaySettingsActivity t8}
+scr on ["1 / 5 Uji Kenangan · Overlay #1","2 / 5",true,["61.2 < MEDIA_STATUS web-2 PLAYING ","62.6 silap SocketException Socket closed","99.6 gambar sedia 5/5","99.7 buka android.settings.CAST_SETTINGS","103.3 skrin 2 ada","106.4 skrin 2 main","106.7 lagu main","107.0 lagu keluar 2 sdk_gphone64_x86_64"]]
+SCREEN OK
+tv song: lagu main|lagu keluar 2 sdk_gphone64_x86_64|
+(not logged)  AudioPlaybackConfiguration piid:87 deviceId:0 type:android.media.SoundPool u/pid:1000/524 state:idle attr:AudioAttributes: usage=USAGE_ASSISTANCE_SONIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:0 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x0, sampleRate=0}
+  AudioPlaybackConfiguration piid:95 deviceId:0 type:android.media.SoundPool u/pid:10165/830 state:idle attr:AudioAttributes: usage=USAGE_ASSISTANCE_SONIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:0 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x0, sampleRate=0}
+  AudioPlaybackConfiguration piid:103 deviceId:0 type:android.media.MediaPlayer u/pid:10128/2391 state:idle attr:AudioAttributes: usage=USAGE_UNKNOWN content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null sessionId:97 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x0, sampleRate=0}
+  AudioPlaybackConfiguration piid:151 deviceId:2 type:android.media.AudioTrack u/pid:10192/5645 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MOVIE flags=0xA00 tags= bundle=null sessionId:161 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x1, sampleRate=16000}
+TVSONG OK
+scr gone TV dah berhenti.
+
+Pilih TV
+
+Mencari TV..
+SCREENGONE OK
+scr full true
+scr back [true,false]
+SCREENFULL OK
+box false
+box: topResumedActivity=ActivityRecord{cff246f u0 com.promyday.app/.BoxActivity t12}
+box open com.google.android.contacts
+BOX OK
+box used [true,false,{"com.android.settings":1,"com.google.android.contacts":1}]
+BOXUSE OK
+home before false
+home true
+HOMESET OK
+Warning: Detected unsettled top-level await at file:///home/runner/work/ProMyDay/ProMyDay/.github/page.mjs:133
+try { await step[process.argv[2]]() } catch (e) { console.log(process.argv[2], 'FAILED', e.message) }
+      ^
+
+
+
+hs3: no answer
+home: topResumedActivity=ActivityRecord{d1228d2 u0 com.promyday.app/.HomeScreen t14} | topResumedActivity=ActivityRecord{d1228d2 u0 com.promyday.app/.HomeScreen t14} | copies 1 | after: topResumedActivity=ActivityRecord{e3a3b58 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+HOME OK
+site: topResumedActivity=ActivityRecord{7b82314 u0 com.promyday.app/.SiteActivity t15} 01-02 16:55:31.160  5645  5645 I pmday   : site ready procentralizeapp.web.app
+SITE OK
+join [[["st","tap"]],16814]
+JOIN OK
+01-02 16:50:58.278  5645  5645 I pmday   : wf host 2 hot=false direct=-1
+01-02 16:51:27.499  5645  7085 I pmday   : wf serve AEADBadTagException
+01-02 16:51:28.916  5645  7152 I pmday   : wf joined hot=false
+01-02 16:51:30.347  5645  6742 I pmday   : wf get EOFException
+01-02 16:51:31.654  5645  6741 I pmday   : wf get EOFException
+01-02 16:51:37.740  5645  5645 I pmday   : wf host 2 hot=false direct=-1
+01-02 16:51:38.388  5645  5645 I pmday   : wf p2p fail 2
+01-02 16:51:38.398  5645  5645 I pmday   : wf p2p fail 2
+01-02 16:51:38.778  5645  5645 I pmday   : wf host 3 hot=true direct=2462
+01-02 16:56:04.362  5645  5645 I pmday   : wf p2p fail 2
+01-02 16:56:04.363  5645  5645 I pmday   : wf p2p fail 2
+senam [38,5]
+SENAM OK
+video opens in: topResumedActivity=ActivityRecord{307b653 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity t18}
+VIDEO OK
+update [true,"Tekan Pasang bila telefon tanya.","Pasang"]
+UPDATE OK
+install screen: topResumedActivity=ActivityRecord{15b080a u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity t15}
+{"name":"Cawan","sug":["Cawan","Pinggan mangkuk","Sudu garpu"],"list":"Cawan Dapur Hari ini, 4:56 ptg","th":"url(\"data:image/jpeg","scan":["Wifi Rumah: Ayam2580","Emel Kerja","User: Ali@contoh.my","Password: Kucing#77","Netbank- Tidak Simpan"]}
+ITEM OK
+SCAN OK
+backup asked 1
+{"abk":true,"txt":"Backup terakhir  2 Januari 2027  4 urusan dan alarm  Kenangan tak masuk backup. Guna Simpa","found":"{\"app\":\"ProMyDay\",\"v\":2,\"salt\""}
+backup file: /sdcard/Download/ProMyDay-backup.json {"app":"ProMyDay","v":2,"salt":"EJ0c9tpB
+BACKUP OK
+finger {"can":true}
+finger kept true
+Kata laluan Ayam2580 Salin
+FINGER OK
+album Album WiFi
+album locked [1,5,0,0,"Album berkunci\n\nGuna cap jari atau kunci telefon."]
+album open [[1,5,0,0,"Album berkunci\n\nGuna cap jari atau kunci telefon."],5]
+ALBUMLOCK OK
+lock: on 1 -> 3, open 1 1 2 3
+LOCK OK
+alarm picture sihat alarm picture maghrib
+SCENE OK
+after restart: 01-02 17:02:07.097 3567 3567 I pmday : boot android.intent.action.BOOT_COMPLETED 01-02 17:02:07.350 3567 3567 I pmday : next2 1798944360000 Alarm esok
+RESTART OK

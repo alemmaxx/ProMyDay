@@ -1,0 +1,252 @@
+--------- beginning of main
+01-02 16:45:37.132  2620  3289 I pmday   : next1 1798961400000 Kata hari ini
+01-02 16:45:37.132  2620  3289 I pmday   : Kerja yang jujur, tidur pun lena.
+01-02 16:45:37.134  2620  3289 I pmday   : next2 null null
+01-02 16:45:37.724  2620  2620 I pmday   : boot android.intent.action.BOOT_COMPLETED
+01-02 16:45:37.734  2620  2620 I pmday   : next1 1798961400000 Kata hari ini
+01-02 16:45:37.734  2620  2620 I pmday   : Kerja yang jujur, tidur pun lena.
+01-02 16:45:37.735  2620  2620 I pmday   : next2 null null
+01-02 16:45:38.126  2620  3289 I pmday   : next1 1798961400000 Kata hari ini
+01-02 16:45:38.126  2620  3289 I pmday   : Kerja yang jujur, tidur pun lena.
+01-02 16:45:38.126  2620  3289 I pmday   : next2 null null
+01-02 16:45:41.669  2620  2620 I pmday   : loc ok gps
+01-02 16:45:43.621  2620  3289 I pmday   : next1 1798917420000 Waktu Maghrib
+01-02 16:45:43.623  2620  3289 I pmday   : next2 null null
+01-02 16:45:49.406  2620  3289 I pmday   : next1 1798917420000 Waktu Maghrib
+01-02 16:45:49.412  2620  3289 I pmday   : next2 null null
+01-02 16:45:51.430  2620  3289 I pmday   : next1 1798917420000 Waktu Maghrib
+01-02 16:45:51.449  2620  3289 I pmday   : next2 null null
+01-02 16:45:57.996  2620  3289 I pmday   : next1 1798917420000 Waktu Maghrib
+01-02 16:45:57.998  2620  3289 I pmday   : next2 null null
+01-02 16:46:02.254  2620  3289 I pmday   : next1 1798917420000 Waktu Maghrib
+01-02 16:46:02.259  2620  3289 I pmday   : next2 1798908480000 Uji alarm ubat
+01-02 16:46:03.099  2620  3289 I pmday   : next1 1798908540000 Uji peringatan
+01-02 16:46:03.101  2620  3289 I pmday   : next2 1798908480000 Uji alarm ubat
+01-02 16:46:03.890  2620  3289 I pmday   : next1 1798908540000 Uji peringatan
+01-02 16:46:03.892  2620  3289 I pmday   : next2 1798908480000 Uji alarm ubat
+01-02 16:46:04.624  2620  3289 I pmday   : next1 1798908540000 Uji peringatan
+01-02 16:46:04.626  2620  3289 I pmday   : next2 1798908480000 Uji alarm ubat
+01-02 16:48:00.071  5645  5645 I pmday   : fire ring
+01-02 16:48:00.186  5645  5645 I pmday   : next1 1798908540000 Uji peringatan
+01-02 16:48:00.187  5645  5645 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:48:00.196  5645  5645 I pmday   : ringing Uji alarm ubat
+01-02 16:48:00.227  5645  5645 I pmday   : song all
+01-02 16:48:00.231  5645  5645 I pmday   : ring for 420
+01-02 16:48:00.502  5645  5645 I pmday   : alarm picture sihat
+01-02 16:48:08.051  5645  5645 I pmday   : ring closed
+01-02 16:49:00.004  5645  5645 I pmday   : fire note
+01-02 16:49:00.015  5645  5645 I pmday   : next1 1798911960000 Uji widget
+01-02 16:49:00.019  5645  5645 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:49:19.208  5645  5645 I pmday   : fire done
+01-02 16:49:19.217  5645  5645 I pmday   : next1 1798911960000 Uji widget
+01-02 16:49:19.218  5645  5645 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:49:28.190  5645  5645 I pmday   : fire done
+01-02 16:49:28.194  5645  5645 I pmday   : next1 1798911960000 Uji widget
+01-02 16:49:28.196  5645  5645 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:49:31.812  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:49:31.828  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:49:34.790  5645  5645 I pmday   : loc ok fused
+01-02 16:49:35.651  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:49:35.653  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:49:44.461  5645  5645 I pmday   : inbox 119
+01-02 16:49:45.548  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:49:45.550  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:49:49.986  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:49:49.988  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:50:03.566  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:50:03.568  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:50:07.642  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:50:07.643  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:50:08.958  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:50:08.971  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:50:20.380  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:50:20.382  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:50:49.671  5645  5645 I pmday   : loc ok fused
+01-02 16:50:50.658  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:50:50.660  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:50:55.316  5645  7048 I pmday   : fix 5 photos, 3/3 to look at
+01-02 16:50:58.278  5645  5645 I pmday   : wf host 2 hot=false direct=-1
+01-02 16:51:27.364  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:51:27.367  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:51:27.499  5645  7085 I pmday   : wf serve AEADBadTagException
+01-02 16:51:28.179  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:51:28.188  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:51:28.438  5645  5645 I pmday   : inbox 79
+01-02 16:51:28.916  5645  7152 I pmday   : wf joined hot=false
+01-02 16:51:29.836  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:51:29.839  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:51:30.347  5645  6742 I pmday   : wf get EOFException
+01-02 16:51:31.654  5645  6741 I pmday   : wf get EOFException
+01-02 16:51:37.740  5645  5645 I pmday   : wf host 2 hot=false direct=-1
+01-02 16:51:38.388  5645  5645 I pmday   : wf p2p fail 2
+01-02 16:51:38.398  5645  5645 I pmday   : wf p2p fail 2
+01-02 16:51:38.778  5645  5645 I pmday   : wf host 3 hot=true direct=2462
+01-02 16:51:45.060  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:51:45.062  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:51:46.404  5645  5645 I pmday   : loc ok gps
+01-02 16:51:47.483  5645  7304 I pmday   : tv: gambar sedia 5/5
+01-02 16:51:49.067  5645  5645 I pmday   : tv album 2
+01-02 16:51:49.088  5645  7304 I pmday   : tv: gambar sedia 2/2
+01-02 16:51:51.287  5645  5645 I pmday   : tv album 5
+01-02 16:51:51.324  5645  7304 I pmday   : tv: gambar sedia 5/5
+01-02 16:51:53.485  5645  7304 I pmday   : tv: gambar sedia 5/5
+01-02 16:51:55.111  5645  7324 I pmday   : tv: telefon 10.0.2.16, TV 10.0.2.2:8009
+01-02 16:51:55.615  5645  7324 I pmday   : tv: < RECEIVER_STATUS receiver-0
+01-02 16:51:55.616  5645  7324 I pmday   : tv:   E8C28D3C/idle-1
+01-02 16:51:55.616  5645  7324 I pmday   : tv: > LAUNCH
+01-02 16:51:55.924  5645  7324 I pmday   : tv: < RECEIVER_STATUS receiver-0
+01-02 16:51:55.925  5645  7324 I pmday   : tv:   E8C28D3C/idle-1
+01-02 16:51:56.225  5645  7324 I pmday   : tv: < RECEIVER_STATUS receiver-0
+01-02 16:51:56.226  5645  7324 I pmday   : tv:   CC1AD845/web-1
+01-02 16:51:56.725  5645  7324 I pmday   : tv: < RECEIVER_STATUS receiver-0
+01-02 16:51:56.725  5645  7324 I pmday   : tv:   CC1AD845/web-1
+01-02 16:51:56.726  5645  7324 I pmday   : tv: bersambung
+01-02 16:51:56.726  5645  7324 I pmday   : tv cast ready
+01-02 16:51:56.729  5645  7325 I pmday   : tv: > gambar 0
+01-02 16:51:56.732  5645  7324 I pmday   : tv: < MEDIA_STATUS web-1 PLAYING 
+01-02 16:52:01.728  5645  7325 I pmday   : tv: > gambar 1
+01-02 16:52:01.731  5645  7324 I pmday   : tv: < MEDIA_STATUS web-1 PLAYING 
+01-02 16:52:01.731  5645  7324 I pmday   : tv: < CLOSE web-1
+01-02 16:52:01.733  5645  7324 I pmday   : tv: < RECEIVER_STATUS receiver-0
+01-02 16:52:01.733  5645  7324 I pmday   : tv:   CC1AD845/web-2
+01-02 16:52:01.734  5645  7324 I pmday   : tv: bersambung
+01-02 16:52:01.734  5645  7324 I pmday   : tv cast ready
+01-02 16:52:01.735  5645  7325 I pmday   : tv: > gambar 2
+01-02 16:52:01.943  5645  7324 I pmday   : tv: < MEDIA_STATUS web-2 PLAYING 
+01-02 16:52:06.737  5645  7325 I pmday   : tv: > gambar 3
+01-02 16:52:06.741  5645  7324 I pmday   : tv: < MEDIA_STATUS web-2 PLAYING 
+01-02 16:52:07.041  5645  7324 I pmday   : tv: silap EOFException 
+01-02 16:52:07.042  5645  7324 I pmday   : tv: tamat: lost
+01-02 16:52:08.048  5645  7374 I pmday   : tv: telefon 10.0.2.16, TV 10.0.2.2:8009
+01-02 16:52:08.551  5645  7374 I pmday   : tv: < RECEIVER_STATUS receiver-0
+01-02 16:52:08.551  5645  7374 I pmday   : tv:   CC1AD845/web-2
+01-02 16:52:08.551  5645  7374 I pmday   : tv: bersambung
+01-02 16:52:08.552  5645  7374 I pmday   : tv cast ready
+01-02 16:52:08.552  5645  7375 I pmday   : tv: > gambar 4
+01-02 16:52:08.760  5645  7374 I pmday   : tv: < MEDIA_STATUS web-2 PLAYING 
+01-02 16:52:13.553  5645  7375 I pmday   : tv: > gambar 0
+01-02 16:52:13.556  5645  7374 I pmday   : tv: < MEDIA_STATUS web-2 PLAYING 
+01-02 16:52:18.555  5645  7375 I pmday   : tv: > gambar 1
+01-02 16:52:18.558  5645  7374 I pmday   : tv: < MEDIA_STATUS web-2 PLAYING 
+01-02 16:52:23.556  5645  7375 I pmday   : tv: > gambar 2
+01-02 16:52:23.558  5645  7374 I pmday   : tv: < MEDIA_STATUS web-2 PLAYING 
+01-02 16:52:28.557  5645  7375 I pmday   : tv: > gambar 3
+01-02 16:52:28.560  5645  7374 I pmday   : tv: < MEDIA_STATUS web-2 PLAYING 
+01-02 16:52:33.558  5645  7375 I pmday   : tv: > gambar 4
+01-02 16:52:33.561  5645  7374 I pmday   : tv: < MEDIA_STATUS web-2 PLAYING 
+01-02 16:52:38.558  5645  7375 I pmday   : tv: > gambar 0
+01-02 16:52:38.561  5645  7374 I pmday   : tv: < MEDIA_STATUS web-2 PLAYING 
+01-02 16:52:43.559  5645  7375 I pmday   : tv: > gambar 1
+01-02 16:52:43.561  5645  7374 I pmday   : tv: < MEDIA_STATUS web-2 PLAYING 
+01-02 16:52:48.691  5645  7375 I pmday   : tv: > gambar 2
+01-02 16:52:48.702  5645  7374 I pmday   : tv: < MEDIA_STATUS web-2 PLAYING 
+01-02 16:52:48.926  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:52:48.932  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:52:50.064  5645  7374 I pmday   : tv: silap SocketException Socket closed
+01-02 16:53:06.623  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:53:06.625  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:53:08.458  5645  7586 I pmday   : shared photos 2/2 mix false zip false
+01-02 16:53:09.710  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:53:09.714  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:53:13.560  5645  7586 I pmday   : shared photos 1/1 mix false zip false
+01-02 16:53:14.446  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:53:14.449  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:53:16.970  5645  7586 I pmday   : shared photos 3/3 mix true zip false
+01-02 16:53:18.084  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:53:18.086  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:53:27.090  5645  7304 I pmday   : tv: gambar sedia 5/5
+01-02 16:53:27.208  5645  5645 I pmday   : tv: buka android.settings.CAST_SETTINGS
+01-02 16:53:30.803  5645  5645 I pmday   : tv: skrin 2 ada
+01-02 16:53:33.834  5645  5645 I pmday   : tv: skrin 2 main
+01-02 16:53:34.090  5645  5645 I pmday   : tv skrin gambar 0
+01-02 16:53:34.174  5645  7694 I pmday   : tv: lagu main
+01-02 16:53:34.470  5645  5645 I pmday   : tv: lagu keluar 2 sdk_gphone64_x86_64
+01-02 16:53:35.524  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:53:35.533  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:53:36.379  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:53:36.384  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:53:38.640  5645  5645 I pmday   : tv skrin gambar 1
+01-02 16:53:43.651  5645  5645 I pmday   : tv skrin gambar 2
+01-02 16:53:44.743  5645  5645 I pmday   : tv: skrin 2 hilang
+01-02 16:53:48.364  5645  5645 I pmday   : tv: buka android.settings.CAST_SETTINGS
+01-02 16:53:51.798  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:53:51.812  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:53:53.276  5645  5645 I pmday   : tv: skrin -1 main
+01-02 16:53:53.643  5645  7793 I pmday   : tv: lagu main
+01-02 16:53:53.689  5645  5645 I pmday   : tv skrin gambar 2
+01-02 16:53:53.839  5645  5645 I pmday   : tv: lagu keluar 2 sdk_gphone64_x86_64
+01-02 16:54:08.632  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:54:08.636  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:54:30.279  5645  5645 I pmday   : box panel 6
+01-02 16:54:40.361  5645  5645 I pmday   : box open com.google.android.contacts
+01-02 16:54:46.108  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:54:46.110  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:55:00.367  5645  5645 I pmday   : loc ok fused
+01-02 16:55:01.204  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:55:01.206  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:55:07.408  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:55:07.410  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:55:13.411  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:55:13.413  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:55:24.246  5645  5645 I pmday   : loc ok fused
+01-02 16:55:25.243  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:55:25.246  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:55:31.160  5645  5645 I pmday   : site ready procentralizeapp.web.app
+01-02 16:55:44.843  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:55:44.845  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:55:46.886  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:55:46.888  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:56:04.362  5645  5645 I pmday   : wf p2p fail 2
+01-02 16:56:04.363  5645  5645 I pmday   : wf p2p fail 2
+01-02 16:56:06.522  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:56:06.524  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:56:07.422  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:56:07.424  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:56:18.779  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:56:18.781  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:56:25.596  5645  8788 I pmday   : update file ready 24512402
+01-02 16:56:31.103  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:56:31.106  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:56:34.559  5645  5645 I pmday   : labels ["Cup","Coffee","Tableware","Food","Cuisine","Saucer","Flower","Cutlery","Metal"]
+01-02 16:56:39.086  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:56:39.088  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:56:52.936  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:56:52.947  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:56:53.993  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:56:54.001  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:57:06.487  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:57:06.491  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:58:41.519  5645  5645 I pmday   : lock on
+01-02 16:58:43.845  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:58:43.851  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:58:44.859  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:58:44.861  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:58:46.858  5645  5645 I pmday   : lock open
+01-02 16:58:51.270  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:58:51.271  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:59:03.191  5645  6784 I pmday   : next1 1798911960000 Uji widget
+01-02 16:59:03.199  5645  6784 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:59:10.678  5645  5645 I pmday   : ask ok
+01-02 16:59:18.979  5645  5645 I pmday   : ask ok
+01-02 16:59:27.365 10124 10124 I pmday   : lock on
+01-02 16:59:29.496 10124 10233 I pmday   : next1 1798911960000 Uji widget
+01-02 16:59:29.504 10124 10233 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:59:32.611 10124 10124 I pmday   : loc ok fused
+01-02 16:59:33.617 10124 10233 I pmday   : next1 1798911960000 Uji widget
+01-02 16:59:33.620 10124 10233 I pmday   : next2 1798944360000 Alarm esok
+01-02 16:59:34.465 10124 10124 I pmday   : lock error 10
+01-02 16:59:43.435 10124 10124 I pmday   : lock open
+01-02 17:00:53.479 10124 10124 I pmday   : lock on
+01-02 17:00:55.868 10124 10233 I pmday   : next1 1798911960000 Uji widget
+01-02 17:00:55.871 10124 10233 I pmday   : next2 1798944360000 Alarm esok
+01-02 17:01:03.150 10124 10124 I pmday   : lock open
+01-02 17:01:18.338 10124 10124 I pmday   : fire snooze
+01-02 17:01:18.353 10124 10124 I pmday   : ringing Waktu Maghrib
+01-02 17:01:18.385 10124 10124 I pmday   : song all
+01-02 17:01:18.387 10124 10124 I pmday   : ring for 420
+01-02 17:01:18.594 10124 10124 I pmday   : alarm picture maghrib
+01-02 17:01:26.312 10124 10124 I pmday   : ring closed
+--------- beginning of main
+01-02 17:02:07.097  3567  3567 I pmday   : boot android.intent.action.BOOT_COMPLETED
+01-02 17:02:07.333  3567  3567 I pmday   : next1 1798911960000 Uji widget
+01-02 17:02:07.350  3567  3567 I pmday   : next2 1798944360000 Alarm esok
