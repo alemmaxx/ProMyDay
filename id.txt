@@ -1,0 +1,14 @@
+OK   live line open
+OK   text sent 0.9s, on the other phone 1.9s, arrived mark 3.2s
+OK   photo x1 sent 1.2s, on the other phone 2.0s, arrived mark 3.4s
+OK   stored [166031, 0]
+OK   photo x2 sent 1.2s, on the other phone 2.3s, arrived mark 3.8s
+OK   stored [100207, 100267]
+OK   nothing left on the server null
+OK   linked 2.6s beras3,gula1,Roti1
+OK   change shows on the other phone 2.9s
+OK   removal too 2.2s
+month counter: 7148 -> 7210 KB
+delete ok
+delete ok
+OK   page errors []
