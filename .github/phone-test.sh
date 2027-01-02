@@ -73,6 +73,7 @@ PICS="" node .github/page.mjs tv 2>&1 | tee -a $R; pic 6i-tv; adb logcat -d -s p
 node .github/page.mjs apps 2>&1 | tee -a $R; sleep 2; pic 6l-apps; node .github/page.mjs appgo 2>&1 | tee -a $R; sleep 5; TOP=$(adb shell dumpsys activity activities | grep -m1 topResumedActivity | xargs); say "app: $TOP"; echo "$TOP" | grep -q com.android.settings && say "APPS OK"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 2
 top1() { adb shell dumpsys activity activities | grep -m1 topResumedActivity | xargs; }
 # the TV as a second screen (Miracast); an overlay display stands in for the TV
+adb shell settings put secure immersive_mode_confirmations confirmed
 node .github/page.mjs sc1 2>&1 | tee -a $R; sleep 3; say "scr opens: $(adb shell dumpsys activity activities | grep -m1 topResumedActivity | xargs)"; adb shell settings put global overlay_display_devices 1280x720/160; sleep 3; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 2; node .github/page.mjs sc2 2>&1 | tee -a $R; pic 6s-skrin
 adb shell settings put global overlay_display_devices none; sleep 2; node .github/page.mjs sc3 2>&1 | tee -a $R; sleep 2; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 2; pic 6t-skrin; node .github/page.mjs sc4 2>&1 | tee -a $R; pic 6u-skrin; adb shell input keyevent BACK; sleep 2; node .github/page.mjs sc5 2>&1 | tee -a $R
 # "App Anda" as a small icon on the phone's own home screen: added by the button, an app opens from it
