@@ -64,7 +64,7 @@ node .github/page.mjs kenang 2>&1 | tee -a $R; pic 6d-kenangan; G=$(adb shell 'l
 # the picker inside the app: folders on the phone, several photos at once, then one photo
 for i in cup note polisi; do adb push .github/$i.jpg /sdcard/DCIM/Camera/uji-$i.jpg >/dev/null; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/DCIM/Camera/uji-$i.jpg >/dev/null; done
 adb shell pm grant $P android.permission.READ_MEDIA_IMAGES 2>/dev/null || adb shell pm grant $P android.permission.READ_EXTERNAL_STORAGE; sleep 3
-node .github/page.mjs gal 2>&1 | tee -a $R; pic 6e-picker; node .github/page.mjs tar 2>&1 | tee -a $R
+node .github/page.mjs gal 2>&1 | tee -a $R; pic 6e-picker; node .github/page.mjs tar 2>&1 | tee -a $R; node .github/page.mjs fix0; sleep 5; node .github/page.mjs fix 2>&1 | tee -a $R; pic 6y-fix; adb logcat -d -s pmday:* | grep "fix " | tail -3 | tee -a $R
 node .github/page.mjs wifi 2>&1 | tee -a $R; pic 6f-wifi
 adb shell pm grant $P android.permission.NEARBY_WIFI_DEVICES; node .github/page.mjs hot 2>&1 | tee -a $R; pic 6g-hot
 node .github/page.mjs awan 2>&1 | tee -a $R
@@ -130,4 +130,4 @@ adb reboot; adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop s
 say "after restart: $(adb logcat -d -s pmday:I | grep -E 'boot|next2' | tail -2 | xargs)"
 adb shell dumpsys alarm | grep -q "$P" && adb logcat -d -s pmday:I | grep -qE "next2 [0-9]{13}" && say "RESTART OK"
 adb logcat -d -s pmday:* AndroidRuntime:E >> shots/log.txt
-cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SCENE OK" "SONG OK" "LONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "LIST OK" "POLIS OK" "PHOTO OK" "SIRAH OK" "SENAM OK" "MEMORY OK" "GALLERY OK" "PICKER OK" "SAME OK" "WSEND OK" "WHIDE OK" "TVWEB OK" "TVCAST OK" "PRICE OK" "CLOUD OK" "SITE OK" "ALBUMLOCK OK" "APPS OK" "BOX OK" "BOXUSE OK" "TVALBUM OK" "SHARED OK" "SHAREDTO OK" "CHATPICK OK" "DATES OK" "SCREEN OK" "TVSONG OK" "SCREENGONE OK" "SCREENFULL OK" "HOMESET OK" "HOME OK" "WGET OK" "VIDEO OK" "PDF OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}
+cat $R; for k in "FIRST OK" "PLACE OK" "PRAYER OK" "OCR OK" "ALARM OK" "SCENE OK" "SONG OK" "LONG OK" "CLOSE OK" "REMINDER OK" "DONE OK" "ITEM OK" "SCAN OK" "BACKUP OK" "QIBLA OK" "SHARE OK" "LIST OK" "POLIS OK" "PHOTO OK" "SIRAH OK" "SENAM OK" "MEMORY OK" "GALLERY OK" "PICKER OK" "SAME OK" "WSEND OK" "WHIDE OK" "TVWEB OK" "TVCAST OK" "PRICE OK" "CLOUD OK" "SITE OK" "ALBUMLOCK OK" "APPS OK" "BOX OK" "BOXUSE OK" "TVALBUM OK" "SHARED OK" "SHAREDTO OK" "CHATPICK OK" "DATES OK" "FIXDATE OK" "SCREEN OK" "TVSONG OK" "SCREENGONE OK" "SCREENFULL OK" "HOMESET OK" "HOME OK" "WGET OK" "VIDEO OK" "PDF OK" "FINGER OK" "LOCK OK" "RESTART OK"; do grep -q "$k" $R || { echo "::error::missing: $k"; BAD=1; }; done; exit ${BAD:-0}

@@ -148,7 +148,8 @@ class MainActivity : FragmentActivity() {
     private var sharing = false      // an album is on its way: keep working while the app is not in front
     private var tvScr = false
     private val tv by lazy { TvShare(this) { js(it) }.also { t -> t.lit = { tvScr = it; lights() } } }
-    private fun lights() = awake("wf" in works || (tvLit || tvScr) && "tv" in works)
+    @Volatile private var fixing = false
+    private fun lights() = awake(fixing || "wf" in works || (tvLit || tvScr) && "tv" in works)
     private val works = HashSet<String>()
     private fun share(add: Boolean, who: String = "wf") { if (add) works.add(who) else works.remove(who); lights(); ShareService.tv = "tv" in works && "wf" !in works; val on = works.isNotEmpty(); if (on != sharing) { sharing = on; ShareService.set(this, on); if (!on && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) w.onPause() } }
     private val askWj = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { if (wfQ.isNotEmpty()) wf.join(wfQ); wfQ = "" }   // refused: Android's own search window is used instead
@@ -180,7 +181,7 @@ class MainActivity : FragmentActivity() {
         inQ.execute { inDir.mkdirs(); var n = 0; val room = { cacheDir.usableSpace > 150_000_000 }
             fun name(u: Uri) = try { contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } } catch (e: Exception) { null } ?: ""
             fun put(s: java.io.InputStream, nm: String): File? { val f = File(inDir, "new"); return try { f.outputStream().use { o -> val b = ByteArray(65536); var t = 0L; while (true) { val c = s.read(b); if (c < 0) break; t += c; if (t > 60_000_000) error("big"); o.write(b, 0, c) } }
-                if (f.length() == 0L) { f.delete(); null } else { n++; if (n % 20 == 0) js("onPicsW&&onPicsW($n)"); val w = born(nm, f); File(inDir, "%013d%05d%d".format(java.util.Locale.US, if (w > 0) w else System.currentTimeMillis(), inNo.getAndIncrement() % 100_000, if (w > 0) 1 else 0)).also { check(f.renameTo(it)) } } } catch (e: Exception) { f.delete(); throw e } }
+                if (f.length() == 0L) { f.delete(); null } else { n++; if (n % 20 == 0) js("onPicsW&&onPicsW($n)"); val w = born(nm, f).let { t -> if ((t == 0L || t % 1000 == 1L) && n <= 60) inStore(nm).let { if (it > 0) it else t } else t }; File(inDir, "%013d%05d%d".format(java.util.Locale.US, if (w > 0) w else System.currentTimeMillis(), inNo.getAndIncrement() % 100_000, if (w > 0) 1 else 0)).also { check(f.renameTo(it)) } } } catch (e: Exception) { f.delete(); throw e } }
             val got = ArrayDeque<String>(); var txt = ""; val t = ok.map { it to (try { contentResolver.getType(it) } catch (e: Exception) { null }) }
             /* a chat keeps its newest 600 photos; stickers (webp), videos and the chat's text are left alone */
             val zip = ok.size == 1 && mix && (t[0].second?.contains("zip") == true || name(ok[0]).endsWith(".zip", true))
@@ -191,12 +192,43 @@ class MainActivity : FragmentActivity() {
                         try { contentResolver.openInputStream(u)!!.use { put(it, name(u)) }?.let { got.add(it.name) } } catch (e: Exception) { Log.e("pmday", "shared photo", e) } } } } catch (e: Exception) { Log.e("pmday", "shared photos", e) }
             synchronized(came) { came.addAll(got); if (mix) from = Regex(".*? (?:with|dengan) (.+?)(?:\\.(?:txt|zip))?").matchEntire(sub.ifEmpty { txt })?.groupValues?.get(1)?.take(60) ?: "" }
             Log.i("pmday", "shared photos ${got.size}/${ok.size} mix $mix zip $zip"); main.post { done(); js("onPics&&onPics(1)") } } }
+    /* a time ending in exactly 1 ms means: the day is known, the hour is not (WhatsApp names carry only the day) */
+    private fun real(t: Long) = if (t % 1000 < 2) t - t % 1000 + 2 else t
+    private fun shotAt(taken: Long, nm: String, mod: Long, add: Long): Long { if (taken > 1_000_000_000_000) return real(taken); val n = born(nm)
+        if (n > 0 && n % 1000 != 1L) return n
+        val day = { t: Long -> java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date(t)) }
+        if (n > 0) return listOf(mod, add).firstOrNull { it > 1_000_000_000_000 && day(it) == day(n) }?.let { real(it) } ?: n
+        return real(if (mod > 1_000_000_000_000 && (mod < add || add <= 0)) mod else add) }
+    /* the same file in the phone's gallery knows the hour */
+    private fun inStore(nm: String): Long = if (nm.isEmpty() || !has(galPerm)) 0L else try { contentResolver.query(galUri, galCol, "_display_name = ?", arrayOf(nm), null)?.use { q -> if (q.moveToFirst()) shotAt(q.getLong(2), nm, q.getLong(4) * 1000, q.getLong(1) * 1000) else 0L } ?: 0L } catch (e: Exception) { 0L }
+    private val galCol = arrayOf("_id", "date_added", "datetaken", "_display_name", "date_modified")
+    /* old album photos have lost their date: look for the same picture in the phone's gallery. Small 16x16 grey copies are compared here, the page then compares the full pictures */
+    private class Aim(val r: Float, val s: ByteArray)
+    private val aims = java.util.concurrent.ConcurrentHashMap<String, Aim>(); private val fixNo = java.util.concurrent.atomic.AtomicInteger(); private var fixRoom = java.util.concurrent.Semaphore(40)
+    private fun fix(j: String) { val run = fixNo.incrementAndGet(); aims.clear(); JSONArray(j).let { a -> for (k in 0 until a.length()) a.getJSONArray(k).let { o -> aims[o.getString(0)] = Aim(o.getDouble(1).toFloat(), Base64.decode(o.getString(2), Base64.DEFAULT).also { require(it.size == 256) }) } }
+        val room = java.util.concurrent.Semaphore(40); fixRoom = room; fixing = true; main.post { lights() }
+        Thread { val ids = ArrayList<LongArray>(); val fit = { r: Float -> aims.values.any { Math.abs(r / it.r - 1) < .025f } }; var total = 0
+            try { contentResolver.query(galUri, galCol + arrayOf("width", "height"), null, null, "date_added DESC, _id DESC")?.use { q -> while (q.moveToNext()) { total++; val wd = q.getInt(5); val h = q.getInt(6); if (wd > 0 && h > 0 && !fit(wd.toFloat() / h) && !fit(h.toFloat() / wd)) continue
+                ids.add(longArrayOf(q.getLong(0), shotAt(q.getLong(2), q.getString(3) ?: "", q.getLong(4) * 1000, q.getLong(1) * 1000), if (q.getLong(2) > 1_000_000_000_000) 0 else 1)) } } } catch (e: Exception) { Log.e("pmday", "fix list", e) }
+            ids.sortBy { it[2] }      // pictures that carry their own camera time first: the original wins over a copy of it
+            Log.i("pmday", "fix ${aims.size} photos, ${ids.size}/$total to look at"); val at = java.util.concurrent.atomic.AtomicInteger(); val done = java.util.concurrent.atomic.AtomicInteger()
+            List(4) { Thread { while (run == fixNo.get() && aims.isNotEmpty()) { val x = ids.getOrNull(at.getAndIncrement()) ?: break
+                try { val s = grey(x[0]); if (s != null) { val hit = aims.filter { (_, a) -> Math.abs(s.first / a.r - 1) < .03f && near(s.second, a.s) }.keys
+                    if (hit.isNotEmpty() && room.tryAcquire(20, java.util.concurrent.TimeUnit.SECONDS)) js("onFixC&&onFixC('${x[0]}',${x[1]},${JSONArray(hit)})") } } catch (e: Throwable) {}
+                val n = done.incrementAndGet(); if (n % 50 == 0) js("onFixP&&onFixP($n,${ids.size})") } }.apply { priority = Thread.MIN_PRIORITY + 2; start() } }.forEach { it.join() }
+            if (run == fixNo.get()) { fixing = false; main.post { lights() }; js("onFixE&&onFixE()") } }.start() }
+    private fun near(a: IntArray, b: ByteArray): Boolean { var t = 0; for (i in a.indices) t += Math.abs(a[i] - (b[i].toInt() and 255)); return t < 9 * 256 }
+    private fun grey(id: Long): Pair<Float, IntArray>? { val u = android.content.ContentUris.withAppendedId(galUri, id)
+        @Suppress("DEPRECATION") val b = (if (Build.VERSION.SDK_INT >= 29) contentResolver.loadThumbnail(u, android.util.Size(300, 300), null) else MediaStore.Images.Thumbnails.getThumbnail(contentResolver, id, MediaStore.Images.Thumbnails.MINI_KIND, null)) ?: return null
+        val c = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888); android.graphics.Canvas(c).apply { drawColor(Color.WHITE); drawBitmap(if (Build.VERSION.SDK_INT >= 26 && b.config == android.graphics.Bitmap.Config.HARDWARE) b.copy(android.graphics.Bitmap.Config.ARGB_8888, false) else b, null, android.graphics.Rect(0, 0, 64, 64), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)) }
+        val px = IntArray(4096); c.getPixels(px, 0, 64, 0, 0, 64, 64); val o = FloatArray(256); for (i in px.indices) { val v = px[i]; o[(i / 256) * 16 + i % 64 / 4] += ((v shr 16 and 255) * .3f + (v shr 8 and 255) * .59f + (v and 255) * .11f) / 16 }
+        val r = b.width.toFloat() / b.height; b.recycle(); c.recycle(); return r to IntArray(256) { o[it].toInt() } }
     private val inNo = java.util.concurrent.atomic.AtomicInteger()
     /* when a photo was taken, from its file name (IMG-20270102-WA0007, IMG_20270102_213455) or, for a file, what the camera wrote inside. 0: not known */
     private fun born(nm: String, f: File? = null): Long { val cal = { y: Int, mo: Int, d: Int, s: Int -> java.util.Calendar.getInstance().run { isLenient = false; clear(); set(y, mo - 1, d, s / 3600, s / 60 % 60, s % 60); timeInMillis } }
         val good = { t: Long -> if (t in 1_000_000_000_000..System.currentTimeMillis() + 86_400_000) t else 0L }
-        if (f != null) try { android.media.ExifInterface(f.path).run { getAttribute(android.media.ExifInterface.TAG_DATETIME_ORIGINAL) ?: getAttribute(android.media.ExifInterface.TAG_DATETIME) }?.let { x -> Regex("(\\d{4}):(\\d\\d):(\\d\\d) (\\d\\d):(\\d\\d):(\\d\\d).*").matchEntire(x)?.groupValues?.drop(1)?.map { it.toInt() }?.let { q -> val t = good(cal(q[0], q[1], q[2], q[3] * 3600 + q[4] * 60 + q[5])); if (t > 0) return t } } } catch (e: Exception) {}
-        return try { Regex("(?<!\\d)(20\\d\\d)-?([01]\\d)-?([0-3]\\d)(?:[-_ ](?:at )?([0-2]\\d)[.-]?([0-5]\\d)[.-]?([0-5]\\d)|-WA(\\d{1,5}))?").find(nm)?.groupValues?.let { g -> good(cal(g[1].toInt(), g[2].toInt(), g[3].toInt(), if (g[4].isNotEmpty()) g[4].toInt() * 3600 + g[5].toInt() * 60 + g[6].toInt() else if (g[7].isNotEmpty()) g[7].toInt() % 86_400 else 0)) } ?: 0L } catch (e: Exception) { 0L } }
+        if (f != null) try { android.media.ExifInterface(f.path).run { getAttribute(android.media.ExifInterface.TAG_DATETIME_ORIGINAL) ?: getAttribute(android.media.ExifInterface.TAG_DATETIME) }?.let { x -> Regex("(\\d{4}):(\\d\\d):(\\d\\d) (\\d\\d):(\\d\\d):(\\d\\d).*").matchEntire(x)?.groupValues?.drop(1)?.map { it.toInt() }?.let { q -> val t = good(cal(q[0], q[1], q[2], q[3] * 3600 + q[4] * 60 + q[5])); if (t > 0) return real(t) } } } catch (e: Exception) {}
+        return try { Regex("(?<!\\d)(20\\d\\d)-?([01]\\d)-?([0-3]\\d)(?:[-_ ](?:at )?([0-2]\\d)[.-]?([0-5]\\d)[.-]?([0-5]\\d)|-WA(\\d{1,5}))?").find(nm)?.groupValues?.let { g -> good(cal(g[1].toInt(), g[2].toInt(), g[3].toInt(), if (g[4].isNotEmpty()) g[4].toInt() * 3600 + g[5].toInt() * 60 + g[6].toInt() else if (g[7].isNotEmpty()) g[7].toInt() % 86_400 else 0)).let { t -> if (t == 0L) 0L else if (g[4].isNotEmpty()) real(t) else t + 1 } } ?: 0L } catch (e: Exception) { 0L } }
     private var from: String? = null      // not null: a whole chat came in, the user still has to pick
     private fun inFile(n: String, small: Boolean): WebResourceResponse = try { require(n.isNotEmpty() && n.all { it.isDigit() }); val f = File(inDir, n); val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(f.path, o)
         if (small) { var k = 1; while (minOf(o.outWidth, o.outHeight) / (k * 2) >= 220) k *= 2; val b = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = k })!!; val w = java.io.ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 78, w); b.recycle(); WebResourceResponse("image/jpeg", null, w.toByteArray().inputStream()) }
@@ -457,6 +489,10 @@ class MainActivity : FragmentActivity() {
                 val u = FileProvider.getUriForFile(c, "$packageName.files", f); main.post { try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri("", u) }, null).putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)))) } catch (e: Exception) { Log.e("pmday", "share", e) } } } catch (e: Exception) { Log.e("pmday", "share", e) } } }
         private fun clean(n: String) = n.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifEmpty { "Kenangan" }.take(50)
         @JavascriptInterface fun camNext() { camOnly = true }
+        @JavascriptInterface fun fixGo(j: String) { try { fix(j) } catch (e: Exception) { Log.e("pmday", "fix", e); js("onFixE&&onFixE()") } }
+        @JavascriptInterface fun fixHit(k: String) { aims.remove(k) }
+        @JavascriptInterface fun fixAck() { fixRoom.release() }
+        @JavascriptInterface fun fixStop() { fixNo.incrementAndGet(); aims.clear(); fixing = false; main.post { lights() } }
         @JavascriptInterface fun galOk() = galState()
         @JavascriptInterface fun galAsk() { main.post { galT = SystemClock.elapsedRealtime(); askGal.launch(if (Build.VERSION.SDK_INT >= 34) arrayOf(galPerm, "android.permission.READ_MEDIA_VISUAL_USER_SELECTED") else arrayOf(galPerm)) } }
         /* folders: everything first, then each folder with its newest photo and how many it holds, newest folder first */
@@ -465,10 +501,9 @@ class MainActivity : FragmentActivity() {
             val a = JSONArray().put(JSONObject().put("b", "").put("n", "").put("c", first).put("k", all)); m.forEach { (k, e) -> a.put(JSONObject().put("b", k).put("n", e[0]).put("c", e[1]).put("k", e[2])) }
             js("onGalDirs($a)") } catch (e: Exception) { Log.e("pmday", "folders", e) } } }
         /* each photo: id, when it came to this phone, when it was taken */
-        private val galCol = arrayOf("_id", "date_added", "datetaken", "_display_name")
         @JavascriptInterface fun galPage(b: String, from: Int, n: Int, key: Int) { galQ.execute { val a = JSONArray(); try { val sel = if (b.isEmpty()) null else "bucket_id = ?"; val arg = if (b.isEmpty()) null else arrayOf(b); val sort = "date_added DESC, _id DESC"
             (if (Build.VERSION.SDK_INT >= 30) contentResolver.query(galUri, galCol, Bundle().apply { putString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION, sel); putStringArray(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arg); putString(android.content.ContentResolver.QUERY_ARG_SQL_SORT_ORDER, sort); putInt(android.content.ContentResolver.QUERY_ARG_LIMIT, n); putInt(android.content.ContentResolver.QUERY_ARG_OFFSET, from) }, null)
-                else contentResolver.query(galUri, galCol, sel, arg, "$sort LIMIT $n OFFSET $from"))?.use { q -> while (q.moveToNext()) { val add = q.getLong(1) * 1000; val t = q.getLong(2); a.put(JSONArray().put(q.getLong(0).toString()).put(add).put(if (t > 1_000_000_000_000) t else born(q.getString(3) ?: "").let { if (it > 0) it else add })) } } } catch (e: Exception) { Log.e("pmday", "photos", e) }; js("onGal($a,$key)") } }
+                else contentResolver.query(galUri, galCol, sel, arg, "$sort LIMIT $n OFFSET $from"))?.use { q -> while (q.moveToNext()) { val add = q.getLong(1) * 1000; a.put(JSONArray().put(q.getLong(0).toString()).put(add).put(shotAt(q.getLong(2), q.getString(3) ?: "", q.getLong(4) * 1000, add))) } } } catch (e: Exception) { Log.e("pmday", "photos", e) }; js("onGal($a,$key)") } }
         /* memories: a copy in the phone's own gallery (Pictures/ProMyDay/<album>), which stays when the app is removed */
         @JavascriptInterface fun wfHost(direct: Boolean) { main.post { share(true); if (!direct && wf.lan()) wf.host(false) else if (has(wfPerm[0])) wf.host(true) else askWf.launch(wfPerm) } }
         @JavascriptInterface fun tvOn(j: String) { main.post { share(true, "tv"); tv.start(j) } }
