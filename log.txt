@@ -1,0 +1,2 @@
+prices 774465 dropped 2475 last day 2027-01-02
+items 309 districts 137 shops 2138 prices 224368 largest file 249432
